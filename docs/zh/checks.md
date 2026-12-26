@@ -12,7 +12,7 @@
 
 | 摘要中的文字 | 含义 |
 |---|---|
-| `text outside the screen`、`button outside the screen` | 文字或按钮超出屏幕，哪怕只有一部分；位于 `ScrollContainer` 或会裁剪内容的节点中的不算 |
+| `text outside the screen`、`button outside the screen` | 文字或按钮超出屏幕，哪怕只有一部分；位于 `ScrollContainer` 或会裁剪内容的节点中的不算。为手指准备的按钮 `TouchScreenButton` 也包括在内 |
 | `text leaves its box` | 文字超出了它所在的 `Panel`、`PanelContainer`、`ColorRect` 或 `NinePatchRect` |
 | `text is cut` | `Label`、`RichTextLabel` 或按钮为了放得下而缩短了文字 |
 | `texts overlap`、`buttons overlap`、`text and button overlap` | 文字和按钮互相重叠；被不透明方框遮住的不算 |
@@ -67,15 +67,16 @@
 
 <a id="3d"></a>
 
-## 3D 游戏（测试版）
+## 3D 游戏
 
 2D 中检查的内容在 3D 中同样会检查：文字和按钮、图片、图形工作量、流畅度，以及带有真实触摸的模拟手机，也包括触摸 3D 物体。此外，Phone Lab 还会查看世界内部：其中的物体、文字和摄像机。电脑上的图片使用你的项目在手机上所用的渲染器生成。
 
-它是测试版，因为只在一个小场景上试过，还没有在完整的 3D 游戏上试过。需要知道的是：
+它在一个小场景和一个完整的游戏上试过：Truck Town，Godot 的官方示例之一。把这个游戏的副本以 16 种不同的方式弄坏，16 种它全部都发现了；在正常的游戏中没有误报。需要知道的是：
 
 - 它不知道物体应该在哪里：它只告诉你与参考相比有什么变化。请仔细查看最初的图片。
 - `GridMap` 不会作为物体检查，`MultiMeshInstance3D` 只算作一个物体：它们内部的变化只能从图片中发现。
 - 只有不透明且没有骨架的 `MeshInstance3D` 才能遮挡文字。
+- 在摄像机会移动的游戏中，世界里的文字被屏幕边缘截断可能是正常的。用 **Known defects** 接受一次，或把它写进 `ignore()`。
 - 手机处理 3D 比电脑吃力得多：请同时用 `phone --against` 比较，并在真实的手机上试一试。
 
 ## 不检查什么

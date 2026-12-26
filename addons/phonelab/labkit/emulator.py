@@ -66,7 +66,8 @@ class Emulator:
             if self.process.poll() is not None:
                 break
         self.stop()
-        raise Stop('the simulated phone does not start: see %s' % log)
+        said = re.findall(r'(?m)^(?:ERROR|FATAL)\s*\|\s*(.+?)\r?$', log.read_text(encoding='utf-8', errors='replace'))
+        raise Stop('the simulated phone does not start%s. See %s' % (': ' + said[-1].rstrip('.') if said else '', log))
 
     def no_warnings(self):
         """Android's own programs, such as Bluetooth, sometimes fail in a simulated phone, and the warning would cover the game.

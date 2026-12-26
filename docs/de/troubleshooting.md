@@ -12,7 +12,7 @@
 
 **Die Testkopie wurde nicht gebaut.** Lies `.phonelab/phone/build.txt`. Meist fehlen die Exportvorlagen (Editor > Exportvorlagen verwalten), oder der Pfad zu Java oder zum Android-SDK steht nicht unter Editor > Editoreinstellungen > Export > Android. Stelle zuerst sicher, dass du das Spiel aus Godot exportieren kannst.
 
-**Das simulierte Handy startet nicht.** Lies `.phonelab/phone/emulator.txt`. Die Virtualisierung muss im BIOS eingeschaltet sein (oft „SVM Mode“ oder „Intel VT-x“). Wenn dasselbe simulierte Handy in Android Studio offen ist, schließe es.
+**Das simulierte Handy startet nicht.** Lies `.phonelab/phone/emulator.txt`. Die Virtualisierung muss im BIOS eingeschaltet sein (oft „SVM Mode“ oder „Intel VT-x“). Wenn dasselbe simulierte Handy in Android Studio offen ist, schließe es. Es braucht auch einige GB freien Speicherplatz.
 
 **Die Bilder auf dem Handy sind schwarz.** Der Emulator kann die Shader nicht wieder einlesen, die das Spiel beim ersten Mal gespeichert hat. Phone Lab löscht sie, bevor es das Spiel öffnet. Passiert es trotzdem noch, versuche `gpu = "swiftshader_indirect"`.
 

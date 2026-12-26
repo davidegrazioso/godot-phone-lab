@@ -23,7 +23,7 @@ static func texts(viewport: Viewport) -> Array:
 		if text.strip_edges() == "" or label.modulate.a < 0.1 or _is_seen_from_behind(label, camera):
 			continue
 		var place := _turned_to_camera(label, camera)
-		var rect := _on_screen(camera, area, place, label.get_aabb())
+		var rect := _on_screen(camera, area, place, _box(label))
 		if rect.size.y < 2.0 or not rect.intersects(area):
 			continue
 		if obstacles.is_empty() and not label.no_depth_test:
@@ -45,7 +45,7 @@ static func objects(viewport: Viewport, game: Node) -> Dictionary:
 	for node: GeometryInstance3D in _shown(viewport, camera, "GeometryInstance3D"):
 		if node is GPUParticles3D or node is CPUParticles3D:
 			continue
-		var rect := _on_screen(camera, area, _turned_to_camera(node, camera), node.get_aabb())
+		var rect := _on_screen(camera, area, _turned_to_camera(node, camera), _box(node))
 		rect = rect.intersection(area)
 		if rect.size.x >= 1.0 and rect.size.y >= 1.0:
 			found.append([rect.get_area(), _stable_path(node, game), rect])
@@ -79,7 +79,7 @@ static func find(viewport: Viewport, wanted: String) -> Dictionary:
 			continue
 		var rect := Rect2()
 		for shape: GeometryInstance3D in _with_children(node):
-			var one := _on_screen(camera, area, _turned_to_camera(shape, camera), shape.get_aabb())
+			var one := _on_screen(camera, area, _turned_to_camera(shape, camera), _box(shape))
 			if one.has_area():
 				rect = rect.merge(one) if rect.has_area() else one
 		var distance := eye.distance_squared_to(node.global_position)
@@ -149,6 +149,21 @@ static func _on_screen(camera: Camera3D, area: Rect2, place: Transform3D, box: A
 	return rect
 
 
+## The size of an object. The texts and pictures that always face the camera say that they take all
+## the room they may need when they turn, which is much more: for them it comes from their mesh.
+static func _box(node: GeometryInstance3D) -> AABB:
+	if ((node is Label3D or node is SpriteBase3D)
+			and node.billboard != BaseMaterial3D.BILLBOARD_DISABLED):
+		var mesh: TriangleMesh = node.generate_triangle_mesh()
+		var corners := mesh.get_faces() if mesh != null else PackedVector3Array()
+		if not corners.is_empty():
+			var box := AABB(corners[0], Vector3.ZERO)
+			for corner in corners:
+				box = box.expand(corner)
+			return box
+	return node.get_aabb()
+
+
 ## Texts and pictures that always face the camera, or always have the same size, as they are drawn.
 static func _turned_to_camera(node: Node3D, camera: Camera3D) -> Transform3D:
 	var place := node.global_transform
@@ -195,7 +210,7 @@ static func _obstacles(viewport: Viewport, camera: Camera3D) -> Array:
 
 static func _hidden_part(
 		label: Label3D, camera: Camera3D, place: Transform3D, obstacles: Array) -> float:
-	var box := label.get_aabb()
+	var box := _box(label)
 	var hidden := 0
 	for sample in SAMPLES:
 		var half := Vector3(sample.x * box.size.x, sample.y * box.size.y, 0.0) * 0.5
@@ -220,11 +235,11 @@ static func _something_between(from: Vector3, to: Vector3, obstacles: Array) -> 
 	return false
 
 
-## The path from the main scene. The engine numbers the nodes without a name in a way that changes:
+## The path from the main scene, or from the screen for what is next to it. The engine numbers the nodes without a name in a way that changes:
 ## here they get the number they have among those of the same kind.
 static func _stable_path(node: Node, game: Node) -> String:
 	var parts: PackedStringArray = []
-	while node != null and node != game:
+	while node != null and node != game and not node is Viewport:
 		var name := str(node.name)
 		if name.begins_with("@"):
 			var kind := name.get_slice("@", 1)

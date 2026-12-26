@@ -28,6 +28,7 @@ Per eseguire solo alcune prove scrivi `play,language` in **Only**, o usa `phone 
 |---|---|
 | `show(screen, language=None)` | va direttamente a una schermata di `scenes.gd` |
 | `tap(name)` | tocca un pulsante, un testo o un oggetto del mondo 3D, per nome del nodo, percorso o testo scritto; `*` sta per qualsiasi cosa, come in `'Star*'` |
+| `hold(name, seconds=1)` | tiene un dito su un pulsante, un testo o un oggetto 3D: per camminare, sterzare, caricare un colpo |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | tocca un punto, o trascina un dito; in pixel dello schermo |
 | `find(name)` | il pulsante, testo o oggetto 3D visibile: `x`, `y` (il suo centro), `width`, `height`, `text`, `disabled`; oppure `None` |
 | `game()` | ciò che restituisce `state()` |

@@ -36,12 +36,32 @@ func prepare(screen: String) -> void:
 
 Es ist eine Vermutung: Nimm heraus, was kein Bildschirm ist. Eine so geöffnete Seite kann Texte zeigen, die noch nicht ausgefüllt sind, weil das Spiel sie nicht vorbereitet hat. Die schwierigen Fälle lassen sich nicht erraten: Füge sie von Hand hinzu. Die Sprachen kommen aus den Übersetzungen des Projekts.
 
-Zwei Funktionen helfen in `prepare()`:
+Bei einem Spiel in 3D nennt es auch die Orte, die nicht in der Liste stehen, weil das Spiel oft etwas vorbereiten muss, bevor es sie öffnet. Wie man dorthin kommt, steht weiter unten.
+
+Vier Funktionen helfen in `prepare()`:
 
 | Funktion | Was sie macht |
 |---|---|
 | `open_scene(path)` | öffnet eine andere Szene anstelle der Hauptszene; schreibe `await` davor. Spiele, die `change_scene_to_file()` benutzen, brauchen sie |
 | `open_page(page, in_its_way)` | zeigt eine versteckte Seite und versteckt die Seiten, die im Weg sind; es sind Node-Pfade ab der Wurzel der Szene |
+| `wait_for_node(name)` | wartet, bis das Spiel einen Node mit diesem Namen hinzufügt, zum Beispiel ein Level, und gibt ihn zurück; schreibe `await` davor |
+| `play_then_stop(seconds)` | lässt das Spiel einige Sekunden weiterlaufen, gezählt ab dem Öffnen oder ab dem Node von `wait_for_node()`, und hält es dann dort an; schreibe `await` davor |
+
+### Ein Spiel in 3D
+
+Wenn sich ein Level öffnet, sobald der Spieler einen Knopf drückt, drücke ihn ebenfalls und warte auf das Level:
+
+```gdscript
+func prepare(screen: String) -> void:
+	match screen:
+		"town_at_night":
+			game.get_node("%Night").button_pressed = true
+			game.get_node("%Van").pressed.emit()  # wie der Spieler
+			await wait_for_node("Town")
+			await play_then_stop(1.5)  # der Lieferwagen fällt auf die Straße, dann steht alles still
+```
+
+In einem Spiel, in dem sich Dinge von selbst bewegen, ende mit `play_then_stop(seconds)`. Das Spiel läuft diese Zeit weiter und hält dann an, immer beim selben Schritt seiner Physik. Ohne das sind zwei Bilder vom Handy nie gleich.
 
 ## Was du festlegen kannst
 

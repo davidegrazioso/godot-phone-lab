@@ -47,6 +47,8 @@ func _obey(order: Dictionary) -> void:
 		"show", "play":
 			scenes.set_language(order["language"])
 			seed(1)
+			scenes.forget_nodes()
+			get_tree().node_added.connect(scenes.remember_node)
 			await _restart()
 			if order["do"] == "show":
 				await scenes.prepare(order["name"])
@@ -59,6 +61,7 @@ func _obey(order: Dictionary) -> void:
 			else:
 				await scenes.play(order["name"])
 				answer["frames"] = scenes.animation_frames(order["name"])
+			get_tree().node_added.disconnect(scenes.remember_node)
 		"list":
 			answer = {"screens": scenes.screens(), "animations": scenes.animations()}
 	answer["id"] = order["id"]
@@ -69,8 +72,15 @@ func _obey(order: Dictionary) -> void:
 
 
 func _restart() -> void:
+	get_tree().paused = false  # the screen before may have been a pause
+	# what the game has put next to its scene, such as a level, would stay there
+	for node in get_tree().root.get_children():
+		if (node != get_tree().current_scene
+				and not ProjectSettings.has_setting("autoload/" + str(node.name))):
+			node.queue_free()
 	get_tree().change_scene_to_file(scenes.main_scene())
 	await get_tree().scene_changed
+	scenes.since = Engine.get_physics_frames()
 	await get_tree().process_frame
 	scenes.game = get_tree().current_scene
 

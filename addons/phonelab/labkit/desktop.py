@@ -57,7 +57,7 @@ class Job:
         self.process = subprocess.Popen(self.command, env=env, stdout=self.output, stderr=subprocess.STDOUT)
         self.since = time.time()
 
-    def finish(self, report):
+    def finish(self, report, late=0):
         """Returns what the job found, or None if it did not get to the end."""
         self.output.close()
         log = re.sub(r'\x1b\[[0-9;]*m', '', self.log.read_text(encoding='utf-8', errors='replace'))
@@ -66,7 +66,10 @@ class Job:
             report.check('[%s] %s' % (self.name, problem), False)
         if self.result_file.exists():
             return json.loads(self.result_file.read_text(encoding='utf-8'))
-        if not problems:
+        if late:
+            opened = re.findall(r'(?m)^Opening: (.*?)\r?$', log)
+            report.check('[%s] did not finish in %d seconds%s' % (self.name, late, ': it was at "%s"' % opened[-1] if opened else ''), False)
+        elif not problems:
             report.check('[%s] the game stopped before the end (code %s), see log/%s.txt' % (self.name, self.process.returncode, self.name), False)
         return None
 
@@ -86,9 +89,8 @@ def run_all(jobs, together, timeout, report):
             if job.process.poll() is None:
                 job.process.kill()
                 job.process.wait()
-                report.check('[%s] did not finish in %d seconds' % (job.name, timeout), False)
             running.remove(job)
-            done[job.name] = job.finish(report)
+            done[job.name] = job.finish(report, timeout if late else 0)
             print('  %d of %d' % (len(done), len(jobs)), end='\r' if sys.stdout.isatty() else '\n', flush=True)
     return done
 
@@ -114,7 +116,7 @@ def screens(config, report, folder, only, skip_import=False):
     together = d['jobs'] or max(2, min(8, (os.cpu_count() or 4) - 2))
     print('Checking the screens: %d runs of the game, %d at a time...' % (len(jobs), together), flush=True)
     done = run_all(jobs, together, d['timeout'], report)
-    work, objects, looked = {}, {}, 0
+    work, objects, looked, drawn = {}, {}, 0, []
     for job in jobs:
         result = done[job.name]
         if result is None:
@@ -127,21 +129,32 @@ def screens(config, report, folder, only, skip_import=False):
             looked += len(result['pictures'])
             report.checks += len(result['pictures'])
             continue
-        for name in result['pictures']:
-            images.compare(report, name, pictures / name, config.reference / 'desktop' / name, folder, d['color_tolerance'], d['changed_part'])
+        drawn += result['pictures']
     if not looked and not report.errors:
         report.check('there is at least one screen to check (screens() in %s, or --only)' % config.scenes_file.name, False)
     report.notes.append('Screens checked: %d. Pictures compared: %d.' % (looked, len(work)))
     compare_objects(config, report, objects)
     compare_work(config, report, work)
+    for name in drawn:
+        images.compare(report, name, pictures / name, config.reference / 'desktop' / name, folder, d['color_tolerance'], d['changed_part'])
 
 
 def compare_objects(config, report, objects):
-    """Which objects of the 3D world are gone, are new or have moved on the screen."""
+    """Which objects of the 3D world are gone, are new or have moved on the screen. An object that is in many screens takes one line."""
     file = config.reference / 'objects.json'
     old = json.loads(file.read_text(encoding='utf-8')) if file.exists() else {}
     far = config.desktop['moved_object'] * 100
-    missing = 0
+    missing, found = 0, {}
+
+    def add(what, screen, path='', by=0):
+        # models made elsewhere bring long paths with them: the beginning is enough to find the object
+        parts = path.split('/')
+        name = path if len(parts) < 7 else '/'.join(parts[:4] + ['...'])
+        line = found.setdefault((what, name), {'screens': [], 'parts': set(), 'by': 0})
+        line['screens'] += [screen] if screen not in line['screens'] else []
+        line['parts'].add(path)
+        line['by'] = max(line['by'], by)
+
     for key, now in objects.items():
         screen = key.split('|')[2]
         report.checks += len(now)
@@ -151,17 +164,22 @@ def compare_objects(config, report, objects):
                 report.accept['objects'][key] = now
             continue
         before = old[key]
+        gone, new = [x for x in before if x not in now], [x for x in now if x not in before]
         moved = {name: max(abs(a - b) for a, b in zip(before[name], now[name])) for name in now if name in before}
         moved = {name: by for name, by in moved.items() if by > far}
-        found = ['3D object gone from %s: %s' % (screen, name) for name in before if name not in now]
-        found += ['new 3D object in %s: %s' % (screen, name) for name in now if name not in before]
-        if len(moved) > 3 and len(moved) > .7 * len(now):
-            found.append('nearly everything moved in %s: %d 3D objects of %d. Is the camera where it was?' % (screen, len(moved), len(now)))
-        else:
-            found += ['3D object moved in %s: %s, by %.0f%% of the screen' % (screen, name, by) for name, by in sorted(moved.items(), key=lambda x: -x[1])]
-        if found:
+        if gone or new or moved:
             report.accept['objects'][key] = now
-            report.changes += found[:6] + (['  ... and %d more 3D objects in %s' % (len(found) - 6, screen)] if len(found) > 6 else [])
+        if before and not now:
+            add('every 3D object is gone', screen)
+        elif len(moved) > 3 and len(moved) > .7 * (len(now) - len(new)):      # then the others only came in or went out of the screen
+            add('nearly every 3D object moved: is the camera where it was?', screen)
+        else:
+            for what, names in (('3D object gone: ', gone), ('new 3D object: ', new), ('3D object moved: ', moved)):
+                for name in names:
+                    add(what, screen, name, moved.get(name, 0))
+    lines = [what + name + (' (%d parts)' % len(x['parts']) if len(x['parts']) > 1 else '') + (', by %.0f%% of the screen' % x['by'] if x['by'] else '')
+        + '  (screen %s)' % ', '.join(x['screens']) for (what, name), x in sorted(found.items(), key=lambda x: (x[0][0].startswith(('new', '3D')), -x[1]['by']))]
+    report.changes += lines[:10] + (['... and %d more 3D objects' % (len(lines) - 10)] if len(lines) > 10 else [])
     if missing:
         report.changes.append('3D objects without a reference: %d screens' % missing)
 

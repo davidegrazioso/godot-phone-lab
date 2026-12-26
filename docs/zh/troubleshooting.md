@@ -12,7 +12,7 @@
 
 **测试副本没有构建成功。** 请阅读 `.phonelab/phone/build.txt`。通常是缺少导出模板（编辑器 > 管理导出模板），或者“编辑器 > 编辑器设置 > 导出 > Android”中没有填写 Java 或 Android SDK 的路径。请先确认你能够从 Godot 导出游戏。
 
-**模拟手机无法启动。** 请阅读 `.phonelab/phone/emulator.txt`。必须在 BIOS 中开启虚拟化（通常叫“SVM Mode”或“Intel VT-x”）。如果同一个模拟手机已在 Android Studio 中打开，请将其关闭。
+**模拟手机无法启动。** 请阅读 `.phonelab/phone/emulator.txt`。必须在 BIOS 中开启虚拟化（通常叫“SVM Mode”或“Intel VT-x”）。如果同一个模拟手机已在 Android Studio 中打开，请将其关闭。它还需要磁盘上有几 GB 的可用空间。
 
 **手机上的图片是黑的。** 模拟器无法重新读取游戏第一次保存的着色器。Phone Lab 会在打开游戏之前删除它们。如果仍然出现，请尝试 `gpu = "swiftshader_indirect"`。
 

@@ -173,6 +173,12 @@ class Phone:
         self.emulator.shell('input tap %d %d' % (x, y))
         time.sleep(wait)
 
+    def hold(self, name, seconds=1, wait=.6):
+        """A finger that stays on a button, a text or a 3D object for some time: to walk, to steer, to charge."""
+        found = self.find(name)
+        self.need('there is "%s" to hold' % name, found is not None)
+        self.swipe(found['x'], found['y'], found['x'], found['y'], seconds, wait)
+
     def swipe(self, x1, y1, x2, y2, seconds=.3, wait=.6):
         self.need('the game is in front before a swipe', self.in_front())
         self.emulator.shell('input swipe %d %d %d %d %d' % (x1, y1, x2, y2, seconds * 1000))

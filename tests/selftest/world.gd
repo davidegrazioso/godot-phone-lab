@@ -1,12 +1,18 @@
 extends Node3D
 ## A small world in 3D, used by selftest.py: boxes on a floor, a lamp that makes shadows, a sign,
 ## a coin to touch, a text on the screen, and a map in a viewport of its own with a button in it.
+## Like many complete games, it also has something that moves by itself, a button made for fingers,
+## and a part that it puts next to its own scene.
 
 const BOXES := 5
 
 var boxes: Array[MeshInstance3D] = []
 var coins := 0
 var maps := 0
+var pushed := 0.0
+var walked := 0.0
+var walker: MeshInstance3D
+var push := TouchScreenButton.new()
 var score := Label.new()
 
 
@@ -26,14 +32,18 @@ func _ready() -> void:
 		box.position = Vector3(i % 5 - 2.0, 0.6, floorf(i / 5.0) * 0.1)
 		box.scale = Vector3.ONE * 0.7
 		boxes.append(box)
-	var sign_post := Label3D.new()
-	sign_post.name = "Sign"
-	sign_post.text = "EXIT"
-	sign_post.font_size = 96
-	sign_post.position = Vector3(0, 1.0, -3)
-	add_child(sign_post)
+	_sign("EXIT", Vector3(0, 1.0, -3))
+	_sign("SHOP", Vector3(0, 1.8, -3))  # near the other, but not over it
 	_coin(Vector3(0, 0.6, 3))
 	_map(Rect2(440, 120, 240, 240))
+	walker = _mesh("Walker", self, CapsuleMesh.new(), Color.WHITE)
+	walker.scale = Vector3.ONE * 0.4
+	_push(Vector2(60, 1300))
+	var weather := Label.new()
+	weather.name = "Weather"
+	weather.text = "Sunny"
+	weather.position = Vector2(40, 140)
+	get_parent().add_child.call_deferred(weather)
 	score.name = "Score"
 	score.position = Vector2(40, 40)
 	score.add_theme_font_size_override("font_size", 48)
@@ -41,9 +51,35 @@ func _ready() -> void:
 	_show_score()
 
 
+func _physics_process(delta: float) -> void:
+	walked += delta
+	walker.position = Vector3(-3.0 + walked, 0.4, 1.5)
+	if push.is_pressed():
+		pushed += delta
+
+
+func _push(place: Vector2) -> void:
+	push.name = "Push"
+	push.texture_normal = GradientTexture2D.new()
+	push.texture_normal.width = 160
+	push.texture_normal.height = 160
+	push.position = place
+	add_child(push)
+
+
 func turn(angle: float) -> void:
 	for box in boxes:
 		box.rotation.y = angle
+
+
+func _sign(text: String, place: Vector3) -> void:
+	var sign_post := Label3D.new()
+	sign_post.name = "Sign" + text.left(4).capitalize()
+	sign_post.text = text
+	sign_post.font_size = 96
+	sign_post.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign_post.position = place
+	add_child(sign_post)
 
 
 func _coin(place: Vector3) -> void:

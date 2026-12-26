@@ -36,12 +36,32 @@ func prepare(screen: String) -> void:
 
 这只是一种猜测：请删掉不是画面的内容。以这种方式打开的页面可能会显示尚未填好的文字，因为游戏还没有为它做好准备。困难的情况无法猜到：请手动添加。语言来自项目的翻译。
 
-有两个函数可以在 `prepare()` 中帮忙：
+对于 3D 游戏，它还会列出不在列表中的场所，因为游戏在打开它们之前往往需要先准备一些东西。如何到达那里，见下文。
+
+有四个函数可以在 `prepare()` 中帮忙：
 
 | 函数 | 作用 |
 |---|---|
 | `open_scene(path)` | 打开另一个场景来代替主场景；前面要写 `await`。使用 `change_scene_to_file()` 的游戏需要它 |
 | `open_page(page, in_its_way)` | 显示一个隐藏的页面，并隐藏挡住它的页面；它们是从场景根节点开始的节点路径 |
+| `wait_for_node(name)` | 等待游戏添加一个该名称的节点（例如关卡），并返回它；前面要写 `await` |
+| `play_then_stop(seconds)` | 让游戏继续运行几秒，从游戏打开时或从 `wait_for_node()` 的节点出现时算起，然后停在那里；前面要写 `await` |
+
+### 3D 游戏
+
+如果关卡是在玩家按下按钮时打开的，你也按下它，然后等待关卡出现：
+
+```gdscript
+func prepare(screen: String) -> void:
+	match screen:
+		"town_at_night":
+			game.get_node("%Night").button_pressed = true
+			game.get_node("%Van").pressed.emit()  # 和玩家一样
+			await wait_for_node("Town")
+			await play_then_stop(1.5)  # 货车落到路面上，然后一切停止
+```
+
+在物体会自己移动的游戏中，请以 `play_then_stop(seconds)` 结尾。游戏会继续运行这段时间，然后停下，而且总是停在物理运算的同一步。没有它，手机上拍的两张图片永远不会相同。
 
 ## 可以定义什么
 

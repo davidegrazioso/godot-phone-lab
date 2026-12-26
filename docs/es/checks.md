@@ -12,7 +12,7 @@ Se basa en la posición de los nodos, no en la imagen, así que no necesita refe
 
 | En el resumen | Significado |
 |---|---|
-| `text outside the screen`, `button outside the screen` | texto o botón fuera de la pantalla, aunque sea en parte; lo que está en un `ScrollContainer`, o en un nodo que recorta su contenido, no cuenta |
+| `text outside the screen`, `button outside the screen` | texto o botón fuera de la pantalla, aunque sea en parte; lo que está en un `ScrollContainer`, o en un nodo que recorta su contenido, no cuenta. Se incluyen los botones para los dedos, `TouchScreenButton` |
 | `text leaves its box` | el texto sobresale del `Panel`, `PanelContainer`, `ColorRect` o `NinePatchRect` sobre el que está |
 | `text is cut` | un `Label`, un `RichTextLabel` o un botón que acorta su texto para que quepa |
 | `texts overlap`, `buttons overlap`, `text and button overlap` | textos y botones que se superponen; lo que tapa un recuadro opaco no cuenta |
@@ -67,15 +67,16 @@ Después de cada prueba se buscan en el registro del teléfono errores de los sc
 
 <a id="3d"></a>
 
-## Juegos en 3D (beta)
+## Juegos en 3D
 
 Lo que se comprueba en 2D se comprueba también en 3D: textos y botones, imágenes, trabajo gráfico, fluidez, y el teléfono simulado con toques reales, también en objetos 3D. Además, Phone Lab mira dentro del mundo: sus objetos, sus textos y su cámara. Las imágenes en el PC se hacen con el renderizador que tu proyecto usa en los teléfonos.
 
-Es una beta porque se ha probado con una escena pequeña, y todavía no con un juego 3D completo. Lo que conviene saber:
+Se ha probado con una escena pequeña y con un juego completo, Truck Town, uno de los ejemplos oficiales de Godot. En copias de ese juego rotas de 16 maneras distintas notó las 16, y en el juego sano no dio falsas alarmas. Lo que conviene saber:
 
 - No sabe dónde debería estar un objeto: te dice qué ha cambiado respecto a la referencia. Mira con atención las primeras imágenes.
 - Un `GridMap` no se comprueba como objeto, y un `MultiMeshInstance3D` cuenta como un solo objeto: lo que cambia dentro de ellos solo se nota en la imagen.
 - Solo un `MeshInstance3D` que no sea transparente ni tenga esqueleto puede ocultar un texto.
+- En un juego donde la cámara se mueve, un texto del mundo cortado por el borde de la pantalla puede ser normal. Acéptalo una vez con **Known defects**, o ponlo en `ignore()`.
 - A un teléfono le cuesta mucho más el 3D que a un PC: compara también con `phone --against`, y prueba un teléfono real.
 
 ## Qué no se comprueba

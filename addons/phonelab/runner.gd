@@ -54,6 +54,7 @@ func _run() -> void:
 		return
 	scenes = script.new()
 	scenes.tree = self
+	node_added.connect(scenes.remember_node)
 	view = SubViewport.new()
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.gui_embed_subwindows = true
@@ -64,6 +65,8 @@ func _run() -> void:
 	view.size = Vector2i(sizes[0].round())
 	view.size_2d_override = Vector2i(sizes[1].round())
 	root.add_child(view)
+	if DisplayServer.get_name() == "headless":
+		process_frame.connect(_say_it_is_drawn)
 	if job["what"] == "frames":
 		await _animations()
 	else:
@@ -73,6 +76,13 @@ func _run() -> void:
 	file.store_string(JSON.stringify(result))
 	file.close()
 	quit(0)
+
+
+## Without a window the engine never says that a frame has been drawn, and a game that waits for it
+## before going on, for example to show "Loading...", would wait forever.
+func _say_it_is_drawn() -> void:
+	RenderingServer.frame_pre_draw.emit()
+	RenderingServer.frame_post_draw.emit()
 
 
 ## The real size of the picture and the size the game sees, with the project's stretch settings.
@@ -110,10 +120,13 @@ func _start_game() -> void:
 	for child in view.get_children():
 		child.queue_free()
 	await process_frame
+	paused = false  # the screen before may have been a pause
+	scenes.forget_nodes()
 	seed(1)
 	var game: Node = load(scenes.main_scene()).instantiate()
 	view.add_child(game)
 	scenes.game = game
+	scenes.since = Engine.get_physics_frames()
 	await process_frame
 
 
@@ -126,6 +139,7 @@ func _screens() -> void:
 		for screen in scenes.screens():
 			if not _chosen(screen):
 				continue
+			print("Opening: ", screen)
 			scenes.set_language(language)
 			await _start_game()
 			await scenes.prepare(screen)
@@ -209,6 +223,7 @@ func _animations() -> void:
 	for animation in scenes.animations():
 		if not _chosen(animation):
 			continue
+		print("Opening: ", animation)
 		await _start_game()
 		await scenes.play(animation)
 		var times := []

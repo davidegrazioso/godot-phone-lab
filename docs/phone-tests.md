@@ -28,6 +28,7 @@ Run only some tests by writing `play,language` in **Only**, or with `phone --onl
 |---|---|
 | `show(screen, language=None)` | goes straight to a screen of `scenes.gd` |
 | `tap(name)` | touches a button, a text or an object of the 3D world, by node name, path or written text; `*` stands for anything, as in `'Star*'` |
+| `hold(name, seconds=1)` | keeps a finger on a button, a text or a 3D object: to walk, to steer, to charge |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | touches a point, or drags a finger; in pixels of the screen |
 | `find(name)` | the visible button, text or 3D object: `x`, `y` (its middle), `width`, `height`, `text`, `disabled`; or `None` |
 | `game()` | what `state()` returns |

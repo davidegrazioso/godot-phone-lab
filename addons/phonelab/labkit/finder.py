@@ -86,7 +86,7 @@ class Finder:
         """A list of (name, how to get there in GDScript). The main scene is the first."""
         found = re.search(r'(?m)^run/main_scene="(.*)"', self.settings)
         main = self._path(found[1]) if found else ''
-        opened = {self._path(x) for x in re.findall(r'change_scene_to_file\(\s*"([^"]+)"', self.code)}
+        opened = {self._path(x) for x in re.findall(r'change_scene_to_(?:file|packed)\(\s*(?:(?:pre)?load\(\s*)?"([^"]+)"', self.code)}
         inside = {n[3] for s in self.scenes.values() for n in s.nodes if n[3]}
         paths = [main] if main in self.scenes else []
         paths += [p for p, s in self.scenes.items() if p != main and s.nodes and (p in opened or (p not in inside and self._fills_the_screen(s.nodes[0])))]
@@ -107,6 +107,7 @@ class Finder:
             for page, others in self.pages(path):
                 add(page.rpartition('/')[2], stem + '_' + page.replace('/', '_'),
                     go + ['open_page(%s%s)' % (json.dumps(page, ensure_ascii=False), ', ' + json.dumps(others, ensure_ascii=False) if others else '')])
+        self.places = [p for p, s in self.scenes.items() if p not in paths and p not in inside and s.nodes and any(n[1] in ('WorldEnvironment', 'DirectionalLight3D') for n in s.nodes)]
         return out or [('start', [])]
 
     def languages(self):
@@ -127,16 +128,18 @@ class Finder:
         return sorted(out, key=lambda x: x != first) or [first]
 
 
-def scenes_file(screens):
+def scenes_file(screens, places=()):
     names = json.dumps([name for name, _ in screens], ensure_ascii=False)
     if len(names) > 85:
         names = '[\n%s\t]' % ''.join('\t\t%s,\n' % json.dumps(name) for name, _ in screens)
     cases = ''.join('\t\t"%s":\n%s' % (name, ''.join('\t\t\t%s\n' % step for step in steps) or '\t\t\tpass  # the main scene, as it opens\n') for name, steps in screens)
+    hint = ''.join('##   res://%s\n' % p for p in places)
+    hint = hint and '##\n## These look like places of the game in 3D, but maybe the game has to prepare something before it\n## opens them. Get there as the game does, for example by pressing its button in prepare():\n' + hint
     return '''extends "res://addons/phonelab/scenes.gd"
 ## The screens and animations of this game, for Godot Phone Lab. See docs/scenes.md in its repository.
 ## This first list was made by reading the project. Take away what is not a screen, and add the
 ## difficult cases, which nobody can guess: the longest name, the highest score, a full inventory.
-
+%s
 
 func screens() -> Array:
 	return %s
@@ -149,4 +152,4 @@ func prepare(screen: String) -> void:
 ## What the phone tests can read about the game.
 func state() -> Dictionary:
 	return {}
-''' % (names, cases)
+''' % (hint, names, cases)

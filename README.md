@@ -2,7 +2,7 @@
 
 **English** · [Italiano](docs/it/README.md) · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md) · [Português](docs/pt/README.md) · [हिन्दी](docs/hi/README.md) · [简体中文](docs/zh/README.md) · [日本語](docs/ja/README.md)
 
-Automatic tests for what players see in a Godot game, in 2D or in 3D ([beta](docs/checks.md#3d)). Phone Lab opens every screen of your game for you, in the most common phone formats and in every language, on the PC and on a simulated Android phone, and tells you what broke. You press a button in the editor, or run one command, and read a short summary.
+Automatic tests for what players see in a Godot game, in 2D or in 3D. Phone Lab opens every screen of your game for you, in the most common phone formats and in every language, on the PC and on a simulated Android phone, and tells you what broke. You press a button in the editor, or run one command, and read a short summary.
 
 ## What it is for
 
@@ -65,7 +65,7 @@ flowchart TD
 
 - **Layout**: texts and buttons outside the screen, texts that leave their box or are cut, overlaps, characters missing from the font, missing translations. It works from the first run, with nothing to compare with.
 - **Pictures**: every screen is compared with its reference, with a red frame around what changed.
-- **3D world**: objects that are gone, new or in another place, texts written inside the world, a missing camera. It is a [beta](docs/checks.md#3d).
+- **3D world**: objects that are gone, new or in another place, texts written inside the world, a missing camera. [What to know](docs/checks.md#3d).
 - **Graphics work**: screens that ask more of the graphics card than before, or that draw themselves again for nothing.
 - **Smoothness**: this version against an older one, in turns on the same computer, for the processor and for the graphics card.
 - **Simulated phone**: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in a few lines of Python.
@@ -167,7 +167,7 @@ If the terminal does not find Godot, set the `GODOT` variable to its path.
 
 ## Does it really find defects?
 
-`python selftest.py` breaks copies of the example and of a small 3D scene on purpose, in 22 different ways, and checks that each defect is reported and that the healthy games give no false alarms. It also presses the buttons of the panel, tries the first list of screens on a game with several scenes, and checks that this documentation says the same things in all its languages. Run it after changing Phone Lab.
+`python selftest.py` breaks copies of the example and of a small 3D scene on purpose, in 23 different ways, and checks that each defect is reported and that the healthy games give no false alarms. It also presses the buttons of the panel, tries the first list of screens on a game with several scenes, and checks that this documentation says the same things in all its languages. Run it after changing Phone Lab.
 
 ## Licence
 

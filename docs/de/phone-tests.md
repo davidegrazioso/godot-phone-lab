@@ -28,6 +28,7 @@ Nur einige Tests startest du, indem du `play,language` in **Only** schreibst, od
 |---|---|
 | `show(screen, language=None)` | geht direkt zu einem Bildschirm aus `scenes.gd` |
 | `tap(name)` | berührt einen Knopf, einen Text oder ein Objekt der 3D-Welt, nach Node-Name, Pfad oder geschriebenem Text; `*` steht für alles, wie in `'Star*'` |
+| `hold(name, seconds=1)` | hält einen Finger auf einem Knopf, einem Text oder einem 3D-Objekt: zum Laufen, Lenken, Aufladen |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | berührt einen Punkt oder zieht einen Finger; in Pixeln des Bildschirms |
 | `find(name)` | der sichtbare Knopf, Text oder das sichtbare 3D-Objekt: `x`, `y` (seine Mitte), `width`, `height`, `text`, `disabled`; oder `None` |
 | `game()` | was `state()` zurückgibt |

@@ -21,7 +21,7 @@ Opens every screen of your game for you, in the most common phone formats and in
 
 ## Detailed description
 
-Godot Phone Lab adds a panel to the editor that tests what players see in your game, in 2D or in 3D (beta). With 10 screens, 9 languages and 4 phone formats there are 360 screens to look at after every change: it looks at them for you, and writes a short summary.
+Godot Phone Lab adds a panel to the editor that tests what players see in your game, in 2D or in 3D. With 10 screens, 9 languages and 4 phone formats there are 360 screens to look at after every change: it looks at them for you, and writes a short summary.
 
 A first list of your screens is made by reading the project. You check it, add the difficult cases, such as a lost game with a very high score, and press a button.
 
@@ -29,14 +29,14 @@ It checks:
 
 - Layout: texts and buttons outside the screen, texts that leave their box or are cut, overlaps, characters missing from the font, missing translations. Nothing to compare with is needed.
 - Pictures: every screen is compared with its reference, with a red frame around what changed. You accept the changes you wanted with a button.
-- 3D world (beta): objects that are gone, new or in another place, texts written inside the world, a missing camera.
+- 3D world: objects that are gone, new or in another place, texts written inside the world, a missing camera.
 - Graphics work: screens that ask more of the graphics card than before.
 - Smoothness: this version against an older one, on the same computer, for the processor and for the graphics card.
 - Simulated Android phone: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in a few lines of Python.
 
 Your project is only read: the test copy for the phone is made somewhere else. It does not say whether a game is fun, and it does not replace a real phone.
 
-What it needs: Python 3.11 or newer with Pillow. For the phone tests only, Android Studio with a simulated phone and a working Android export preset. It was tried on Windows 11 with Godot 4.8. 3D is a beta: it was tried on a small scene, not yet on a complete 3D game. The code for macOS and Linux is there, but nobody has tried it yet.
+What it needs: Python 3.11 or newer with Pillow. For the phone tests only, Android Studio with a simulated phone and a working Android export preset. It was tried on Windows 11 with Godot 4.8. In 3D it was tried on a complete game too, Truck Town, one of the official examples. The code for macOS and Linux is there, but nobody has tried it yet.
 
 The documentation is in 9 languages: English, Italian, German, French, Spanish, Portuguese, Hindi, Chinese and Japanese.
 

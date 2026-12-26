@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Italiano](../it/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · **Português** · [हिन्दी](../hi/README.md) · [简体中文](../zh/README.md) · [日本語](../ja/README.md)
 
-Testes automáticos do que os jogadores veem em um jogo Godot, em 2D ou em 3D ([beta](checks.md#3d)). O Phone Lab abre por você cada tela do seu jogo, nos formatos de celular mais comuns e em cada idioma, no PC e em um celular Android simulado, e diz o que quebrou. Você aperta um botão no editor, ou executa um comando, e lê um resumo curto.
+Testes automáticos do que os jogadores veem em um jogo Godot, em 2D ou em 3D. O Phone Lab abre por você cada tela do seu jogo, nos formatos de celular mais comuns e em cada idioma, no PC e em um celular Android simulado, e diz o que quebrou. Você aperta um botão no editor, ou executa um comando, e lê um resumo curto.
 
 ## Para que serve
 
@@ -65,7 +65,7 @@ flowchart TD
 
 - **Layout**: textos e botões fora da tela, textos que saem da sua caixa ou estão cortados, sobreposições, caracteres que faltam na fonte, traduções que faltam. Funciona desde a primeira vez, sem nada com que comparar.
 - **Imagens**: cada tela é comparada com a sua referência, com uma moldura vermelha em volta do que mudou.
-- **Mundo 3D**: objetos que sumiram, são novos ou estão em outro lugar, textos escritos dentro do mundo, uma câmera que falta. É uma versão [beta](checks.md#3d).
+- **Mundo 3D**: objetos que sumiram, são novos ou estão em outro lugar, textos escritos dentro do mundo, uma câmera que falta. [O que é bom saber](checks.md#3d).
 - **Trabalho gráfico**: telas que exigem mais da placa de vídeo do que antes, ou que se redesenham à toa.
 - **Fluidez**: esta versão contra uma mais antiga, em turnos no mesmo computador, para o processador e para a placa de vídeo.
 - **Celular simulado**: instalação de verdade, toques de verdade, botão de início, rotação, fechar e abrir de novo, e os seus próprios testes em poucas linhas de Python.
@@ -167,7 +167,7 @@ Se o terminal não encontrar o Godot, coloque o caminho dele na variável `GODOT
 
 ## Ele encontra mesmo os defeitos?
 
-`python selftest.py` quebra de propósito cópias do exemplo e de uma pequena cena 3D, de 22 maneiras diferentes, e verifica que cada defeito é apontado e que os jogos saudáveis não dão alarmes falsos. Ele também aperta os botões do painel, testa a primeira lista de telas em um jogo com várias cenas, e verifica que esta documentação diz as mesmas coisas em todos os idiomas. Execute-o depois de mudar o Phone Lab.
+`python selftest.py` quebra de propósito cópias do exemplo e de uma pequena cena 3D, de 23 maneiras diferentes, e verifica que cada defeito é apontado e que os jogos saudáveis não dão alarmes falsos. Ele também aperta os botões do painel, testa a primeira lista de telas em um jogo com várias cenas, e verifica que esta documentação diz as mesmas coisas em todos os idiomas. Execute-o depois de mudar o Phone Lab.
 
 ## Licença
 

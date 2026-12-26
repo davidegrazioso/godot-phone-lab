@@ -12,7 +12,7 @@ It comes from the position of the nodes, not from the picture, so it needs no re
 
 | In the summary | Meaning |
 |---|---|
-| `text outside the screen`, `button outside the screen` | even partly; what is inside a `ScrollContainer`, or a node that clips its contents, does not count |
+| `text outside the screen`, `button outside the screen` | even partly; what is inside a `ScrollContainer`, or a node that clips its contents, does not count. The buttons for fingers, `TouchScreenButton`, are included |
 | `text leaves its box` | the text sticks out of the `Panel`, `PanelContainer`, `ColorRect` or `NinePatchRect` it is on |
 | `text is cut` | a `Label`, `RichTextLabel` or button that shortens its text to make it fit |
 | `texts overlap`, `buttons overlap`, `text and button overlap` | what an opaque box covers does not count |
@@ -67,15 +67,16 @@ After each test the log of the phone is searched for script errors, crashes and 
 
 <a id="3d"></a>
 
-## Games in 3D (beta)
+## Games in 3D
 
 What is checked in 2D is checked in 3D too: texts and buttons, pictures, graphics work, smoothness, and the simulated phone with real touches, on 3D objects as well. In addition, Phone Lab looks inside the world, at its objects, its texts and its camera. The pictures on the PC are made with the renderer your project uses on phones.
 
-It is a beta because it was tried on a small scene, and not yet on a complete 3D game. What to know:
+It was tried on a small scene and on a complete game, Truck Town, one of the official examples of Godot. In copies of that game broken in 16 different ways it noticed all 16, and in the healthy game it gave no false alarms. What to know:
 
 - It does not know where an object should be: it tells you what changed from the reference. Look at the first pictures with care.
 - A `GridMap` is not checked as an object, and a `MultiMeshInstance3D` counts as one object: what changes inside them is noticed only in the picture.
 - Only a `MeshInstance3D` that is not transparent and has no skeleton can hide a text.
+- In a game where the camera moves, a text of the world cut by the edge of the screen can be normal. Accept it once with **Known defects**, or put it in `ignore()`.
 - A phone has much more trouble with 3D than a PC: compare with `phone --against` too, and try a real phone.
 
 ## What is not checked

@@ -82,9 +82,10 @@ DEFECTS_3D = [
     ('a lamp without its shadows', [(WORLD, 'shadow_enabled = true', 'shadow_enabled = false')], 'picture 1080x2400_en_world.png'),
     ('many more objects', [(WORLD, 'BOXES := 5', 'BOXES := 200')], 'MORE GRAPHICS WORK'),
     ('a text outside the screen', [(WORLD, 'Vector2(40, 40)', 'Vector2(-60, 40)')], 'text outside the screen: Coins: 0'),
-    ('an object that is gone', [(WORLD, '\t\tboxes.append(box)\n', '\t\tboxes.append(box)\n\t\tbox.visible = i != 3\n')], '3D object gone from world: Box3'),
-    ('an object in the wrong place', [(WORLD, '- 2.0, 0.6,', '- 2.0, 1.4 if i == 1 else 0.6,')], '3D object moved in world: Box1'),
-    ('a camera in the wrong place', [(WORLD, 'Vector3(0, 7, 9)', 'Vector3(3, 7, 9)')], 'nearly everything moved in world'),
+    ('a button for fingers outside the screen', [(WORLD, 'Vector2(60, 1300)', 'Vector2(-60, 1300)')], 'button outside the screen: Push'),
+    ('an object that is gone', [(WORLD, '\t\tboxes.append(box)\n', '\t\tboxes.append(box)\n\t\tbox.visible = i != 3\n')], '3D object gone: Box3'),
+    ('an object in the wrong place', [(WORLD, '- 2.0, 0.6,', '- 2.0, 1.4 if i == 1 else 0.6,')], '3D object moved: Box1'),
+    ('a camera in the wrong place', [(WORLD, 'Vector3(0, 7, 9)', 'Vector3(3, 7, 9)')], 'nearly every 3D object moved'),
     ('no camera', [(WORLD, 'Vector3.ZERO)\n', 'Vector3.ZERO)\n\tcamera.queue_free()\n')], '3D world without a camera'),
     ('a text of the world cut by the edge', [(WORLD, 'Vector3(0, 1.0, -3)', 'Vector3(4.9, 1.0, -3)')], 'text outside the screen: EXIT'),
     ('a text of the world half behind an object', [(WORLD, 'Vector3(0, 1.0, -3)', 'Vector3(0.5, 0.7, -0.6)')], 'text partly hidden by an object: EXIT'),
@@ -110,8 +111,8 @@ def in_3d(game):
     (game / 'example/world.tscn').write_text('[gd_scene format=3]\n\n[ext_resource type="Script" path="res://example/world.gd" id="1"]\n\n'
         '[node name="World" type="Node3D"]\nscript = ExtResource("1")\n', encoding='utf-8')
     change(game, 'project.godot', 'res://example/main.tscn', 'res://example/world.tscn')
-    (game / 'tests/phonelab/scenes.gd').write_text('extends "res://addons/phonelab/scenes.gd"\n\n\nfunc screens() -> Array:\n\treturn ["world"]\n\n\nfunc prepare(_screen: String) -> void:\n\tgame.turn(0.5)\n\n\n'
-        'func animations() -> Array:\n\treturn ["look"]\n\n\nfunc state() -> Dictionary:\n\treturn {"coins": game.coins, "maps": game.maps}\n', encoding='utf-8')
+    (game / 'tests/phonelab/scenes.gd').write_text('extends "res://addons/phonelab/scenes.gd"\n\n\nfunc screens() -> Array:\n\treturn ["world"]\n\n\nfunc prepare(_screen: String) -> void:\n\tgame.turn(0.5)\n\tawait RenderingServer.frame_post_draw\n\tawait wait_for_node("Weather")\n\tawait play_then_stop(1.0)\n\n\n'
+        'func animations() -> Array:\n\treturn ["look"]\n\n\nfunc state() -> Dictionary:\n\treturn {"coins": game.coins, "maps": game.maps, "pushed": game.pushed, "walked": game.walked}\n', encoding='utf-8')
     shutil.copy(HERE / 'tests/selftest/world_phone.py', game / 'tests/phonelab/phone_tests.py')
     config = game / 'phonelab.toml'
     config.write_text(config.read_text(encoding='utf-8').replace('["en", "it"]', '["en"]'), encoding='utf-8')
@@ -132,6 +133,7 @@ SEVERAL_SCENES = {      # a game whose screens are scenes and hidden pages, to t
         '[node name="Hint" type="Label" parent="."]\nvisible = false\ntext = "not a page"\n\n'
         '[node name="Coin" parent="." instance=ExtResource("2")]\n',
     'shop.tscn': '[gd_scene format=3]\n\n[node name="Shop" type="Control"]\n' + FULL + '\n[node name="Title" type="Label" parent="."]\nposition = Vector2(20, 20)\ntext = "SHOP"\n',
+    'arena.tscn': '[gd_scene format=3]\n\n[node name="Arena" type="Node3D"]\n\n[node name="Sun" type="DirectionalLight3D" parent="."]\n',
     'coin.tscn': '[gd_scene format=3]\n\n[node name="Coin" type="Node2D"]\n',
     'level.tscn': '[gd_scene format=3]\n\n[node name="Level" type="Node2D"]\n\n[node name="Lives" type="Label" parent="."]\nposition = Vector2(20, 20)\ntext = "3 lives"\n',
 }
@@ -206,6 +208,7 @@ def main():
             print('The first list of screens:')
             said, code, out, pictures = several.result()
             expect('finds scenes and hidden pages, and nothing else', 'Screens found: 4 (main, game_over, level, shop)' in said, said)
+            expect('names the places in 3D that nothing opens', 'Places in 3D that you can add to the list: arena.tscn' in said, said)
             expect('finds the languages', 'Languages found: en, de' in said, said)
             expect('works as it is', code == 0 and len(pictures) == 4 * 4 * 2, out)
             print('The panel in the editor:')

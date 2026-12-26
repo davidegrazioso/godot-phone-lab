@@ -28,6 +28,7 @@ func state() -> Dictionary:
 |---|---|
 | `show(screen, language=None)` | `scenes.gd` の画面へ直接移動する |
 | `tap(name)` | ボタン、文字、3D の世界の物にタッチする。ノード名、パス、表示されている文字で指定し、`*` は何にでも一致します（例：`'Star*'`） |
+| `hold(name, seconds=1)` | ボタン、文字、3D の物に指を置いたままにする。歩く、曲がる、力をためるときに使います |
 | `tap_at(x, y)`、`swipe(x1, y1, x2, y2, seconds)` | 一点にタッチする、または指を滑らせる。画面のピクセルで指定します |
 | `find(name)` | 見えているボタン、文字、3D の物：`x`、`y`（その中心）、`width`、`height`、`text`、`disabled`。なければ `None` |
 | `game()` | `state()` が返すもの |

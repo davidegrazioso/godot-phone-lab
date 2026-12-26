@@ -4,6 +4,13 @@
 def test_touch(phone):
     """Real touches on an object of the 3D world, and on a button inside a viewport of its own."""
     phone.show('world')
+    before = phone.game()['walked']
+    phone.show('world')      # again: nothing must be left from the first time, and what moves must be in the same place
+    phone.check('the part next to the scene is there once', sum(c['text'] == 'Sunny' for c in phone.screen()['controls']) == 1)
+    phone.check('what moves by itself is stopped in the same place', phone.game()['walked'] == before, (before, phone.game()['walked']))
+    phone.reopen()      # and now the game as it is, in motion
+    phone.hold('Push', 1.5)
+    phone.check('a finger that stays on a button keeps it pressed', phone.game()['pushed'] > 1, phone.game())
     phone.check('the text written in the world is found', phone.find('EXIT') is not None)
     phone.check('what is not there is not found', phone.find('Dragon') is None)
     phone.tap('Coin')

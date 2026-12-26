@@ -12,7 +12,7 @@ Es beruht auf der Position der Nodes, nicht auf dem Bild, braucht deshalb keine 
 
 | In der Zusammenfassung | Bedeutung |
 |---|---|
-| `text outside the screen`, `button outside the screen` | Text oder Knopf außerhalb des Bildschirms, auch nur teilweise; was in einem `ScrollContainer` liegt oder in einem Node, der seinen Inhalt beschneidet, zählt nicht |
+| `text outside the screen`, `button outside the screen` | Text oder Knopf außerhalb des Bildschirms, auch nur teilweise; was in einem `ScrollContainer` liegt oder in einem Node, der seinen Inhalt beschneidet, zählt nicht. Die Knöpfe für Finger, `TouchScreenButton`, gehören dazu |
 | `text leaves its box` | der Text ragt aus dem `Panel`, `PanelContainer`, `ColorRect` oder `NinePatchRect`, auf dem er liegt |
 | `text is cut` | ein `Label`, `RichTextLabel` oder Knopf, der seinen Text kürzt, damit er passt |
 | `texts overlap`, `buttons overlap`, `text and button overlap` | Texte und Knöpfe überlappen sich; was ein undurchsichtiger Kasten verdeckt, zählt nicht |
@@ -67,15 +67,16 @@ Nach jedem Test wird das Protokoll des Handys nach Skriptfehlern, Abstürzen und
 
 <a id="3d"></a>
 
-## Spiele in 3D (Beta)
+## Spiele in 3D
 
 Was in 2D geprüft wird, wird auch in 3D geprüft: Texte und Knöpfe, Bilder, Grafikarbeit, Flüssigkeit und das simulierte Handy mit echten Berührungen, auch auf 3D-Objekten. Zusätzlich schaut Phone Lab in die Welt hinein: auf ihre Objekte, ihre Texte und ihre Kamera. Die Bilder auf dem PC entstehen mit dem Renderer, den dein Projekt auf Handys benutzt.
 
-Es ist eine Beta, weil es mit einer kleinen Szene ausprobiert wurde und noch nicht mit einem vollständigen 3D-Spiel. Was man wissen sollte:
+Es wurde mit einer kleinen Szene und mit einem vollständigen Spiel ausprobiert, Truck Town, einem der offiziellen Beispiele von Godot. In Kopien dieses Spiels, die auf 16 verschiedene Arten kaputt gemacht wurden, hat es alle 16 bemerkt, und beim gesunden Spiel gab es keinen Fehlalarm. Was man wissen sollte:
 
 - Es weiß nicht, wo ein Objekt sein sollte: Es sagt dir, was sich gegenüber der Referenz geändert hat. Sieh dir die ersten Bilder genau an.
 - Eine `GridMap` wird nicht als Objekt geprüft, und eine `MultiMeshInstance3D` zählt als ein einziges Objekt: Was sich darin ändert, fällt nur im Bild auf.
 - Nur eine `MeshInstance3D`, die nicht durchsichtig ist und kein Skelett hat, kann einen Text verdecken.
+- In einem Spiel mit bewegter Kamera kann ein Text der Welt, den der Bildschirmrand abschneidet, normal sein. Nimm ihn einmal mit **Known defects** an oder trage ihn in `ignore()` ein.
 - Ein Handy hat mit 3D viel mehr Mühe als ein PC: Vergleiche auch mit `phone --against` und probiere ein echtes Handy aus.
 
 ## Was nicht geprüft wird

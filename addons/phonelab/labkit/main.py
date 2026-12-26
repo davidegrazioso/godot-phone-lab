@@ -55,7 +55,7 @@ def init(config):
     find = Finder(config.project)
     screens, languages = find.screens(), find.languages()
     new = not config.scenes_file.exists()
-    files = {config.project / 'phonelab.toml': SETTINGS % json.dumps(languages), config.scenes_file: scenes_file(screens), config.project / config.phone['tests']: PHONE_TESTS,
+    files = {config.project / 'phonelab.toml': SETTINGS % json.dumps(languages), config.scenes_file: scenes_file(screens, find.places), config.project / config.phone['tests']: PHONE_TESTS,
         config.reference / '.gdignore': '', config.results / '.gdignore': '', config.results / '.gitignore': '*\n'}
     for file, text in files.items():
         if file.exists():
@@ -66,6 +66,8 @@ def init(config):
         print('created:', file)
     if new:
         print('\nScreens found: %d (%s)' % (len(screens), ', '.join(name for name, _ in screens)))
+        if find.places:
+            print('Places in 3D that you can add to the list: %s' % ', '.join(find.places))
         print('Languages found: %s' % ', '.join(languages))
         print('\nCheck the list in %s and add the difficult cases: a lost game, the longest name, a full inventory.' % config.scenes_file.name)
         print('Then test the screens: the button in the panel, or  phonelab.py screens')

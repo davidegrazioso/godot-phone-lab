@@ -36,12 +36,32 @@ func prepare(screen: String) -> void:
 
 É um palpite: tire o que não é uma tela. Uma página aberta assim pode mostrar textos ainda não preenchidos, porque o jogo não a preparou. Os casos difíceis não podem ser adivinhados: acrescente-os à mão. Os idiomas vêm das traduções do projeto.
 
-Duas funções ajudam em `prepare()`:
+Em um jogo em 3D ele também cita os lugares que não estão na lista, porque muitas vezes o jogo precisa preparar algo antes de abri-los. Mais abaixo está explicado como chegar lá.
+
+Quatro funções ajudam em `prepare()`:
 
 | Função | O que faz |
 |---|---|
 | `open_scene(path)` | abre outra cena no lugar da principal; escreva `await` antes. Os jogos que usam `change_scene_to_file()` precisam dela |
 | `open_page(page, in_its_way)` | mostra uma página escondida, e esconde as páginas que a cobrem; são caminhos de nós, a partir da raiz da cena |
+| `wait_for_node(name)` | espera até o jogo adicionar um nó com esse nome, por exemplo uma fase, e o devolve; escreva `await` antes |
+| `play_then_stop(seconds)` | deixa o jogo continuar por alguns segundos, contados desde que abriu ou desde o nó de `wait_for_node()`, e depois o para ali; escreva `await` antes |
+
+### Um jogo em 3D
+
+Se uma fase abre quando o jogador aperta um botão, aperte-o também, e espere a fase:
+
+```gdscript
+func prepare(screen: String) -> void:
+	match screen:
+		"town_at_night":
+			game.get_node("%Night").button_pressed = true
+			game.get_node("%Van").pressed.emit()  # como faz o jogador
+			await wait_for_node("Town")
+			await play_then_stop(1.5)  # a van cai na estrada, depois tudo para
+```
+
+Em um jogo em que as coisas se movem sozinhas, termine com `play_then_stop(seconds)`. O jogo continua por esse tempo e depois para, sempre no mesmo passo da sua física. Sem isso, duas imagens feitas no celular nunca são iguais.
 
 ## O que você pode definir
 

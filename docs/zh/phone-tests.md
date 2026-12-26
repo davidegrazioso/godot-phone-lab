@@ -28,6 +28,7 @@ func state() -> Dictionary:
 |---|---|
 | `show(screen, language=None)` | 直接进入 `scenes.gd` 中的一个画面 |
 | `tap(name)` | 触摸一个按钮、文字或 3D 世界中的物体，可以用节点名称、路径或显示的文字；`*` 代表任意内容，例如 `'Star*'` |
+| `hold(name, seconds=1)` | 让手指一直按在按钮、文字或 3D 物体上：用来行走、转向、蓄力 |
 | `tap_at(x, y)`、`swipe(x1, y1, x2, y2, seconds)` | 触摸一个点，或拖动手指；以屏幕像素为单位 |
 | `find(name)` | 可见的按钮、文字或 3D 物体：`x`、`y`（它的中心）、`width`、`height`、`text`、`disabled`；或者 `None` |
 | `game()` | `state()` 返回的内容 |

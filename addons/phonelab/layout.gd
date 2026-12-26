@@ -66,6 +66,9 @@ static func check(root: Viewport, extra_texts: Array = []) -> Array:
 			if (not buttons[i]["node"].is_ancestor_of(other["node"])
 					and _overlap(buttons[i]["rect"], other["rect"], 0.02)):
 				found.append(["buttons overlap", _pair(buttons[i], other)])
+	for touch in _touch_buttons(root):
+		if touch["alpha"] >= FAINT and not area.grow(1.0).encloses(touch["rect"]):
+			found.append(["button outside the screen", touch["text"]])
 	for inner in _inner_viewports(root):  # each one is a small screen of its own
 		found.append_array(check(inner))
 	return found
@@ -92,6 +95,7 @@ static func check_translations(language: String) -> Array:
 ## Every visible button and text, for the phone tests: they use it to know where to touch.
 static func controls(root: Viewport) -> Array:
 	var items := _items(root).filter(func(item): return item["type"] != "box")
+	items.append_array(_touch_buttons(root))
 	for inner in _inner_viewports(root):
 		var frame := inner.get_parent() as SubViewportContainer
 		if frame == null:  # it is shown somewhere in the world, and not as a part of the screen
@@ -115,6 +119,36 @@ static func _items(root: Viewport) -> Array:
 		items.append(_text(text["node"], text["text"], text["rect"], false, problems))
 	_collect(root, root.get_visible_rect(), 1.0, items)
 	return items
+
+
+## The buttons made for fingers (TouchScreenButton), which many games use to walk and to jump. They
+## are often large, transparent and over other things, so they are only looked at for their place.
+static func _touch_buttons(node: Node, alpha := 1.0, found: Array = []) -> Array:
+	if ((node is CanvasItem or node is CanvasLayer or (node is Window and node.get_parent() != null))
+			and not node.visible):
+		return found
+	if node is CanvasItem:
+		alpha *= node.modulate.a
+	if node is TouchScreenButton:
+		var rect := Rect2()
+		if node.texture_normal != null:
+			rect.size = node.texture_normal.get_size()
+		if node.shape != null:
+			var middle := rect.size * 0.5 if node.shape_centered else Vector2.ZERO
+			rect = node.shape.get_rect()
+			rect.position += middle
+		if rect.has_area():
+			found.append({
+				"type": "button",
+				"node": node,
+				"text": str(node.name),
+				"rect": node.get_global_transform_with_canvas() * rect,
+				"alpha": alpha,
+			})
+	for child in node.get_children():
+		if not child is SubViewport:
+			_touch_buttons(child, alpha, found)
+	return found
 
 
 ## The viewports inside this one that are shown now.
