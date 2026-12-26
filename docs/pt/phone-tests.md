@@ -27,9 +27,9 @@ Para executar só alguns testes, escreva `play,language` em **Only**, ou use `ph
 | Função | O que faz |
 |---|---|
 | `show(screen, language=None)` | vai direto para uma tela de `scenes.gd` |
-| `tap(name)` | toca um botão ou texto, pelo nome do nó, caminho ou texto escrito; `*` vale por qualquer coisa, como em `'Star*'` |
+| `tap(name)` | toca um botão, um texto ou um objeto do mundo 3D, pelo nome do nó, caminho ou texto escrito; `*` vale por qualquer coisa, como em `'Star*'` |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | toca um ponto, ou arrasta um dedo; em pixels da tela |
-| `find(name)` | o botão ou texto visível: `x`, `y` (o seu centro), `width`, `height`, `text`, `disabled`; ou `None` |
+| `find(name)` | o botão, texto ou objeto 3D visível: `x`, `y` (o seu centro), `width`, `height`, `text`, `disabled`; ou `None` |
 | `game()` | o que `state()` retorna |
 | `screen()` | tudo: tamanho, botões e textos visíveis, e `game` |
 | `wait_for(what, ready, seconds=20)` | espera até `ready(game)` ser verdadeiro e retorna o estado; se não acontecer, o teste termina |
@@ -50,6 +50,6 @@ Para executar só alguns testes, escreva `play,language` em **Only**, ou use `ph
 
 ## Como os toques sabem para onde ir
 
-A cópia de teste do seu jogo tem um autoload a mais, `addons/phonelab/agent.gd`. Quando pedem, ele escreve a posição de botões e textos em um arquivo privado do jogo, e o Phone Lab o lê com `adb`. Os toques não são simulados dentro do jogo: eles vêm do Android, então passam pelo mesmo caminho que um dedo.
+A cópia de teste do seu jogo tem um autoload a mais, `addons/phonelab/agent.gd`. Quando pedem, ele escreve a posição de botões, textos e objetos 3D em um arquivo privado do jogo, e o Phone Lab o lê com `adb`. Os toques não são simulados dentro do jogo: eles vêm do Android, então passam pelo mesmo caminho que um dedo.
 
 O ajudante é adicionado a uma cópia do projeto, em `.phonelab/copies`. O seu projeto não é alterado, e o ajudante se remove sozinho se um dia for parar em uma versão para publicar.

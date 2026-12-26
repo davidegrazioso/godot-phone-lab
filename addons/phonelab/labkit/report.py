@@ -9,7 +9,7 @@ class Report:
         self.config, self.title = config, title
         self.errors, self.defects, self.changes, self.notes = [], {}, [], []
         self.checks, self.start = 0, time.time()
-        self.accept = {'pictures': [], 'work': {}, 'defects': []}      # what "accept" would turn into the reference
+        self.accept = {'pictures': [], 'objects': {}, 'work': {}, 'defects': []}      # what "accept" would turn into the reference
 
     def check(self, what, ok, extra=''):
         self.checks += 1

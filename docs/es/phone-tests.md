@@ -27,9 +27,9 @@ Para ejecutar solo algunas pruebas escribe `play,language` en **Only**, o usa `p
 | Función | Qué hace |
 |---|---|
 | `show(screen, language=None)` | va directamente a una pantalla de `scenes.gd` |
-| `tap(name)` | toca un botón o un texto, por nombre del nodo, ruta o texto escrito; `*` vale por cualquier cosa, como en `'Star*'` |
+| `tap(name)` | toca un botón, un texto o un objeto del mundo 3D, por nombre del nodo, ruta o texto escrito; `*` vale por cualquier cosa, como en `'Star*'` |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | toca un punto, o arrastra un dedo; en píxeles de la pantalla |
-| `find(name)` | el botón o texto visible: `x`, `y` (su centro), `width`, `height`, `text`, `disabled`; o `None` |
+| `find(name)` | el botón, texto u objeto 3D visible: `x`, `y` (su centro), `width`, `height`, `text`, `disabled`; o `None` |
 | `game()` | lo que devuelve `state()` |
 | `screen()` | todo: tamaño, botones y textos visibles, y `game` |
 | `wait_for(what, ready, seconds=20)` | espera a que `ready(game)` sea verdadero y devuelve el estado; si no ocurre, la prueba termina |
@@ -50,6 +50,6 @@ Para ejecutar solo algunas pruebas escribe `play,language` en **Only**, o usa `p
 
 ## Cómo saben los toques adónde ir
 
-La copia de prueba de tu juego tiene un autoload más, `addons/phonelab/agent.gd`. Cuando se lo piden, escribe la posición de botones y textos en un archivo privado del juego, y Phone Lab lo lee con `adb`. Los toques no se simulan dentro del juego: vienen de Android, así que siguen el mismo camino que un dedo.
+La copia de prueba de tu juego tiene un autoload más, `addons/phonelab/agent.gd`. Cuando se lo piden, escribe la posición de botones, textos y objetos 3D en un archivo privado del juego, y Phone Lab lo lee con `adb`. Los toques no se simulan dentro del juego: vienen de Android, así que siguen el mismo camino que un dedo.
 
 El ayudante se añade a una copia del proyecto, en `.phonelab/copies`. Tu proyecto no cambia, y el ayudante se quita solo si alguna vez acaba en una versión para publicar.

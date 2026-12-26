@@ -20,7 +20,7 @@ DEFAULTS = {
     'orientation': 'auto',
     'format': FORMATS,
     'godot': '',
-    'desktop': {'jobs': 0, 'timeout': 240, 'picture_scale': 0.5, 'color_tolerance': 14, 'changed_part': 0.0001, 'work_growth': 1.25},
+    'desktop': {'jobs': 0, 'timeout': 240, 'picture_scale': 0.5, 'color_tolerance': 14, 'changed_part': 0.0001, 'moved_object': 0.01, 'work_growth': 1.25},
     'frames': {'against': '', 'median_growth': 1.2, 'worst_growth': 1.4},
     'phone': {
         'tests': 'tests/phonelab/phone_tests.py', 'builtin': ['launch', 'screens', 'resume', 'idle', 'smoothness'],

@@ -118,6 +118,7 @@ func _show_outcome() -> void:
 		text.text = outcome["summary"]
 		text.scroll_vertical = 0
 	pictures = outcome["pictures"]
+	accept_pictures.set_meta("count", pictures.size() + int(outcome["objects"]))
 	accept_work.set_meta("count", int(outcome["work"]))
 	accept_defects.set_meta("count", int(outcome["defects"]))
 	match int(outcome["code"]):
@@ -149,7 +150,7 @@ func _refresh() -> void:
 	else:
 		preview.texture = null
 	accept_picture.disabled = busy or pictures.is_empty()
-	accept_pictures.disabled = busy or pictures.is_empty()
+	accept_pictures.disabled = busy or accept_pictures.get_meta("count", 0) == 0
 	accept_work.disabled = busy or accept_work.get_meta("count", 0) == 0
 	accept_defects.disabled = busy or accept_defects.get_meta("count", 0) == 0
 
@@ -318,7 +319,7 @@ func _build() -> void:
 	accept_picture = _button(accept_bar, "This picture", _accept_selected,
 			"This picture becomes the reference.")
 	accept_pictures = _button(accept_bar, "All pictures", _accept.bind("pictures"),
-			"All the pictures in the list become the reference.")
+			"All the pictures in the list become the reference, with their 3D objects.")
 	accept_work = _button(accept_bar, "Graphics work", _accept.bind("work"),
 			"The graphics work of the last run becomes the reference.")
 	accept_defects = _button(accept_bar, "Known defects", _accept.bind("defects"),

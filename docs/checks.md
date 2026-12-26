@@ -18,6 +18,8 @@ It comes from the position of the nodes, not from the picture, so it needs no re
 | `texts overlap`, `buttons overlap`, `text and button overlap` | what an opaque box covers does not count |
 | `characters missing from the font` | the font would show an empty box, or borrow the character from the system, which changes from phone to phone |
 | `missing translation` | a key that other languages have and this one does not |
+| `text partly hidden by an object` | only for texts written inside a 3D world, with `Label3D` |
+| `3D world without a camera` | there are 3D objects, but no camera that shows them |
 
 A defect that has to stay for now goes in the known ones with **Known defects**, or `accept defects`: from then on only new ones are reported. A defect that is there on purpose goes in `ignore()`, in the [list of screens](scenes.md).
 
@@ -29,18 +31,24 @@ Each picture is compared with the one in `tests/phonelab/reference/desktop`. If 
 
 A change is not a failure: it is fine if you wanted it. **All pictures**, or `accept pictures`, makes it the new reference. With `--strict` it counts as a failure, which is useful in an automatic build.
 
+### Objects of the 3D world
+
+The place of every 3D object on the screen is compared with the one it had, in the first format and language. The summary says `3D object gone`, `new 3D object`, or `3D object moved` when it moved by more than 1% of the screen, with the name of the object. If nearly everything moved, it says so in one line: the camera is probably in another place.
+
+These are changes too, and not failures: **All pictures** accepts them together with the pictures. Particles are left out, because they are never twice in the same place.
+
 ### Graphics work
 
-This is the number of draw calls and shapes sent to the graphics card, and of nodes that draw themselves again at every frame, for a screen that is standing still. Unlike frames per second, these numbers do not depend on the PC. An increase of more than a quarter is reported. The third number is good at finding a label that is updated all the time without changing.
+This is the number of draw calls and shapes sent to the graphics card, shadows included, and of nodes that draw themselves again at every frame, for a screen that is standing still. Unlike frames per second, these numbers do not depend on the PC. An increase of more than a quarter is reported. The third number is good at finding a label that is updated all the time without changing.
 
 ## On the PC: `frames`
 
-Is this version slower than an older one? Both play the same animations in turns on the same PC, without a window. The number is the time the processor needs for each frame, and for every frame the quickest turn counts, so that other programs do not disturb. There are 3 turns, and up to 6 if something looks slower. Two things are reported:
+Is this version slower than an older one? Both play the same animations in turns on the same PC. Phone Lab measures the time that each frame takes to the processor, without a window, and then to the graphics card, with a small window. For every frame the quickest turn counts, so that other programs do not disturb. There are 3 turns, and up to 6 if something looks slower. Two things are reported:
 
-- `SLOWER FRAMES`: the usual frame takes at least 20% longer, and at least 0.3 ms more.
-- `A NEW STUTTER`: the worst frame takes at least 40% longer, and at least 2 ms more.
+- `SLOWER FRAMES`: the usual frame takes at least 20% longer, and at least 0.3 ms more of processor or 0.1 ms more of graphics card.
+- `A NEW STUTTER`: the worst frame takes at least 40% longer, and at least 2 ms more of processor or 1 ms more of graphics card.
 
-It does not measure the graphics card. The number for one version alone means nothing: only the comparison does.
+The graphics card of a PC is much faster than the one of a phone, so a small difference here can be a large one there. The number for one version alone means nothing: only the comparison does.
 
 The older version is a git tag, branch or commit, or a folder (its path starts from the folder of the game). It gets today's `addons/phonelab` and today's list of screens, so an animation that uses something the older version did not have cannot be compared.
 
@@ -57,9 +65,18 @@ The older version is a git tag, branch or commit, or a folder (its path starts f
 
 After each test the log of the phone is searched for script errors, crashes and freezes.
 
-## Games in 3D
+<a id="3d"></a>
 
-Pictures, graphics work, smoothness and the simulated phone work as in 2D. The layout checks look only at texts and buttons: an object of the 3D world in the wrong place is noticed only because the picture changed. `frames` does not measure the graphics card, which in 3D often has the most to do: compare smoothness with `phone --against` too, and try a real phone. The pictures on the PC are made with the renderer your project uses on phones.
+## Games in 3D (beta)
+
+What is checked in 2D is checked in 3D too: texts and buttons, pictures, graphics work, smoothness, and the simulated phone with real touches, on 3D objects as well. In addition, Phone Lab looks inside the world, at its objects, its texts and its camera. The pictures on the PC are made with the renderer your project uses on phones.
+
+It is a beta because it was tried on a small scene, and not yet on a complete 3D game. What to know:
+
+- It does not know where an object should be: it tells you what changed from the reference. Look at the first pictures with care.
+- A `GridMap` is not checked as an object, and a `MultiMeshInstance3D` counts as one object: what changes inside them is noticed only in the picture.
+- Only a `MeshInstance3D` that is not transparent and has no skeleton can hide a text.
+- A phone has much more trouble with 3D than a PC: compare with `phone --against` too, and try a real phone.
 
 ## What is not checked
 

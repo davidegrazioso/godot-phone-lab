@@ -18,6 +18,8 @@ Elle se base sur la position des nœuds, pas sur l'image : elle n'a donc pas bes
 | `texts overlap`, `buttons overlap`, `text and button overlap` | textes et boutons qui se superposent ; ce qu'un cadre opaque recouvre ne compte pas |
 | `characters missing from the font` | la police afficherait un carré vide, ou emprunterait le caractère au système, qui change d'un téléphone à l'autre |
 | `missing translation` | une clé que les autres langues ont et pas celle-ci |
+| `text partly hidden by an object` | seulement pour les textes écrits dans un monde 3D, avec `Label3D` |
+| `3D world without a camera` | il y a des objets 3D, mais aucune caméra qui les montre |
 
 Un défaut qui doit rester pour l'instant va dans les défauts connus avec **Known defects**, ou `accept defects` : à partir de là, seuls les nouveaux sont signalés. Un défaut voulu va dans `ignore()`, dans la [liste des écrans](scenes.md).
 
@@ -29,18 +31,24 @@ Chaque image est comparée à celle de `tests/phonelab/reference/desktop`. Si el
 
 Un changement n'est pas un échec : c'est bien si tu le voulais. **All pictures**, ou `accept pictures`, en fait la nouvelle référence. Avec `--strict` il compte comme un échec, ce qui est utile dans une compilation automatique.
 
+### Objets du monde 3D
+
+La place de chaque objet 3D sur l'écran est comparée à celle qu'il avait, dans le premier format et la première langue. Le résumé dit `3D object gone` (disparu), `new 3D object` (nouveau) ou `3D object moved` (déplacé) quand il a bougé de plus de 1 % de l'écran, avec le nom de l'objet. Si presque tout a bougé, il le dit en une seule ligne : la caméra est probablement à un autre endroit.
+
+Ce sont aussi des changements, et non des erreurs : **All pictures** les accepte avec les images. Les particules sont laissées de côté, car elles ne sont jamais deux fois au même endroit.
+
 ### Travail graphique
 
-C'est le nombre d'appels de dessin et de formes envoyés à la carte graphique, et de nœuds qui se redessinent à chaque image, pour un écran immobile. Contrairement aux images par seconde, ces nombres ne dépendent pas du PC. Une hausse de plus d'un quart est signalée. Le troisième nombre aide à trouver un label mis à jour sans arrêt alors qu'il ne change pas.
+C'est le nombre d'appels de dessin et de formes envoyés à la carte graphique, ombres comprises, et de nœuds qui se redessinent à chaque image, pour un écran immobile. Contrairement aux images par seconde, ces nombres ne dépendent pas du PC. Une hausse de plus d'un quart est signalée. Le troisième nombre aide à trouver un label mis à jour sans arrêt alors qu'il ne change pas.
 
 ## Sur le PC : `frames`
 
-Cette version est-elle plus lente qu'une plus ancienne ? Les deux jouent les mêmes animations à tour de rôle sur le même PC, sans fenêtre. Le nombre est le temps dont le processeur a besoin pour chaque image, et pour chaque image c'est le passage le plus rapide qui compte, pour que les autres programmes ne gênent pas. Il y a 3 passages, et jusqu'à 6 si quelque chose semble plus lent. Deux choses sont signalées :
+Cette version est-elle plus lente qu'une plus ancienne ? Les deux jouent les mêmes animations à tour de rôle sur le même PC. Phone Lab mesure le temps que chaque image demande au processeur, sans fenêtre, puis à la carte graphique, avec une petite fenêtre. Pour chaque image, c'est le passage le plus rapide qui compte, pour que les autres programmes ne gênent pas. Il y a 3 passages, et jusqu'à 6 si quelque chose semble plus lent. Deux choses sont signalées :
 
-- `SLOWER FRAMES` : l'image habituelle prend au moins 20 % de temps en plus, et au moins 0,3 ms de plus.
-- `A NEW STUTTER` : la pire image prend au moins 40 % de temps en plus, et au moins 2 ms de plus.
+- `SLOWER FRAMES` : l'image habituelle prend au moins 20 % de temps en plus, et au moins 0,3 ms de plus de processeur ou 0,1 ms de plus de carte graphique.
+- `A NEW STUTTER` : la pire image prend au moins 40 % de temps en plus, et au moins 2 ms de plus de processeur ou 1 ms de plus de carte graphique.
 
-La carte graphique n'est pas mesurée. Le nombre d'une seule version ne veut rien dire : seule la comparaison compte.
+La carte graphique d'un PC est bien plus rapide que celle d'un téléphone, donc une petite différence ici peut être grande là-bas. Le nombre d'une seule version ne veut rien dire : seule la comparaison compte.
 
 La version plus ancienne est un tag, une branche ou un commit git, ou un dossier (son chemin part du dossier du jeu). Elle reçoit le `addons/phonelab` et la liste des écrans d'aujourd'hui, donc une animation qui utilise quelque chose que l'ancienne version n'avait pas ne peut pas être comparée.
 
@@ -57,9 +65,18 @@ La version plus ancienne est un tag, une branche ou un commit git, ou un dossier
 
 Après chaque test, on cherche dans le journal du téléphone les erreurs de script, les plantages et les blocages.
 
-## Jeux en 3D
+<a id="3d"></a>
 
-Les images, le travail graphique, la fluidité et le téléphone simulé fonctionnent comme en 2D. Les vérifications de mise en page ne regardent que les textes et les boutons : un objet du monde 3D mal placé ne se remarque que parce que l'image a changé. `frames` ne mesure pas la carte graphique, qui a souvent le plus de travail en 3D : compare aussi la fluidité avec `phone --against`, et essaie un vrai téléphone. Les images sur le PC sont faites avec le moteur de rendu que ton projet utilise sur les téléphones.
+## Jeux en 3D (bêta)
+
+Ce qui est vérifié en 2D l'est aussi en 3D : textes et boutons, images, travail graphique, fluidité, et le téléphone simulé avec de vrais touchers, y compris sur les objets 3D. En plus, Phone Lab regarde dans le monde : ses objets, ses textes et sa caméra. Les images sur le PC sont faites avec le moteur de rendu que ton projet utilise sur les téléphones.
+
+C'est une bêta parce qu'elle a été essayée sur une petite scène, et pas encore sur un jeu 3D complet. Ce qu'il faut savoir :
+
+- Il ne sait pas où un objet devrait être : il te dit ce qui a changé par rapport à la référence. Regarde attentivement les premières images.
+- Une `GridMap` n'est pas vérifiée comme objet, et un `MultiMeshInstance3D` compte pour un seul objet : ce qui change à l'intérieur ne se remarque que dans l'image.
+- Seul un `MeshInstance3D` non transparent et sans squelette peut cacher un texte.
+- Un téléphone peine bien plus qu'un PC avec la 3D : compare aussi avec `phone --against`, et essaie un vrai téléphone.
 
 ## Ce qui n'est pas vérifié
 

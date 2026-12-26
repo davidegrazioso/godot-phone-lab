@@ -129,14 +129,17 @@ def accept(config, what, only, source=''):
                 else:
                     left.append([new, reference])
             found['pictures'] = left
-        if 'work' in what and found['work']:
-            reference = config.reference / 'work.json'
-            work = json.loads(reference.read_text(encoding='utf-8')) if reference.exists() else {}
-            for key in [k for k in found['work'] if chosen(k)]:
-                work[key] = found['work'].pop(key)
+        for kind, word in (('objects', 'pictures'), ('work', 'work')):      # the 3D objects go with the picture they are in
+            keys = [k for k in found.get(kind, {}) if chosen(k.replace('|', '_')) or chosen(k)] if word in what else []
+            if not keys:
+                continue
+            reference = config.reference / (kind + '.json')
+            values = json.loads(reference.read_text(encoding='utf-8')) if reference.exists() else {}
+            for key in keys:
+                values[key] = found[kind].pop(key)
                 done += 1
             reference.parent.mkdir(parents=True, exist_ok=True)
-            reference.write_text('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(work[k])) for k in sorted(work)) + '\n}\n', encoding='utf-8', newline='\n')
+            reference.write_text('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(values[k])) for k in sorted(values)) + '\n}\n', encoding='utf-8', newline='\n')
         if 'defects' in what and found['defects']:
             reference = config.reference / 'known_defects.txt'
             old = reference.read_text(encoding='utf-8') if reference.exists() else '# Defects that stay for now. Delete a line when it is fixed, so that it is reported if it comes back.\n'
@@ -174,10 +177,10 @@ class Panel:
         return False
 
     def finish(self, folder, command, code):
-        out = {'command': command, 'code': code, 'folder': '', 'summary': '', 'pictures': [], 'work': 0, 'defects': 0}
+        out = {'command': command, 'code': code, 'folder': '', 'summary': '', 'pictures': [], 'objects': 0, 'work': 0, 'defects': 0}
         if folder and (folder / 'accept.json').exists():
             found = json.loads((folder / 'accept.json').read_text(encoding='utf-8'))
-            out.update(folder=folder.as_posix(), summary=(folder / 'summary.txt').read_text(encoding='utf-8'), work=len(found['work']), defects=len(found['defects']))
+            out.update(folder=folder.as_posix(), summary=(folder / 'summary.txt').read_text(encoding='utf-8'), objects=len(found.get('objects', {})), work=len(found['work']), defects=len(found['defects']))
             for new, reference in found['pictures']:
                 changed = folder / ('CHANGED_' + Path(new).name)
                 out['pictures'].append({'name': Path(new).stem, 'show': (changed if changed.exists() else Path(new)).as_posix(), 'new': not changed.exists()})

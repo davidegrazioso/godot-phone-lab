@@ -25,6 +25,7 @@ timeout = 240               # secondi
 picture_scale = 0.5         # le immagini sono conservate a metà grandezza
 color_tolerance = 14        # le differenze di colore fino a questa (0-255) non contano
 changed_part = 0.0001       # quanta parte dell'immagine deve cambiare
+moved_object = 0.01         # oggetti 3D: di quanto deve spostarsi uno, come parte dello schermo
 work_growth = 1.25          # lavoro grafico: 1.25 segnala un aumento di un quarto
 
 [frames]

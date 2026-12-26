@@ -1,6 +1,7 @@
 """Does the documentation say the same things in all its languages? English is the original: README.md and docs/*.md.
 The others are in docs/<language>/. A paragraph is one line, so each line is compared with its English one: same kind of
-line, same code, numbers, links and pictures. In the blocks of code only the comments may differ. It cannot judge the words.
+line, same code, numbers, links and pictures. In the blocks of code only the comments may differ,
+and in the diagrams only the labels. It cannot judge the words.
 Run:  python tests/selftest/docs.py          (with --write it also writes the row with the languages in each page)"""
 import os, re, sys
 from collections import Counter
@@ -56,6 +57,8 @@ def lines(page, language):
             if code in ('toml', 'gdscript', 'python'):
                 before, mark, _ = re.match(r'''((?:[^#"']|"[^"]*"|'[^']*')*)(#?)(.*)''', line).groups()
                 out.append(('code', before.rstrip() + mark))
+            elif code == 'mermaid':      # a diagram: only the names of the buttons and the words of the summary, in bold, stay the same
+                out.append(('diagram', re.sub(r'"[^"]*"', lambda m: '"%s"' % ' '.join(sorted(re.findall('<b>.*?</b>', m[0]))), line)))
             else:
                 out.append(('code', line))
         elif line == row(page, language):
@@ -64,7 +67,7 @@ def lines(page, language):
             kind = re.match(r'(#+ |- |\d+\. |\||!\[|<a |\*\*|)', line).group(1)
             inline = re.findall(r'`[^`]+`', line)
             links = [target(link, page, language) for link in re.findall(r'\]\(([^)]+)\)', line)]
-            plain = re.sub(r'`[^`]+`|\]\([^)]+\)', ' ', line)
+            plain = re.sub(r'`[^`]+`|\]\([^)]+\)|\b[23]D', ' ', line)
             numbers = [n.replace(',', '.') for n in re.findall(r'\d+(?:[.,]\d+)?', plain)]
             bold = plain.count('**')
             out.append((kind, (Counter(inline), Counter(links), Counter(numbers), bold, plain.count('|'))))
@@ -80,6 +83,8 @@ def words(page, language):
         elif not code:
             if len(re.sub(r'`[^`]+`', '', line).split()) > 4:
                 out.add(line)
+        elif '-->' in line:
+            out |= {label for label in re.findall(r'"([^"]*)"', line) if len(re.sub('<b>.*?</b>', '', label).split()) > 2}
         elif re.search(r'(^|\s)# ', line) and len(line.split('# ', 1)[1].split()) > 2:
             out.add(line.split('# ', 1)[1])
     return out

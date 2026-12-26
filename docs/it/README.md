@@ -2,7 +2,7 @@
 
 [English](../../README.md) · **Italiano** · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [Português](../pt/README.md) · [हिन्दी](../hi/README.md) · [简体中文](../zh/README.md) · [日本語](../ja/README.md)
 
-Prove automatiche di ciò che i giocatori vedono in un gioco Godot, in 2D o in 3D. Phone Lab apre al posto tuo ogni schermata del gioco, nei formati di telefono più comuni e in ogni lingua, sul PC e su un telefono Android simulato, e ti dice che cosa si è rotto. Premi un pulsante nell'editor, o lanci un comando, e leggi un breve riepilogo.
+Prove automatiche di ciò che i giocatori vedono in un gioco Godot, in 2D o in 3D ([beta](checks.md#3d)). Phone Lab apre al posto tuo ogni schermata del gioco, nei formati di telefono più comuni e in ogni lingua, sul PC e su un telefono Android simulato, e ti dice che cosa si è rotto. Premi un pulsante nell'editor, o lanci un comando, e leggi un breve riepilogo.
 
 ## A che cosa serve
 
@@ -19,12 +19,55 @@ Con 10 schermate, 9 lingue e 4 formati di telefono ci sono 360 schermate da guar
 
 **Che cosa fai tu**: controlli una volta l'elenco delle tue schermate, poi premi un pulsante e leggi il risultato. Se un cambiamento lo volevi, lo accetti con un altro pulsante.
 
+## Come funziona, passo per passo
+
+La prima volta, per farlo funzionare:
+
+```mermaid
+flowchart TD
+    copy["Copia la cartella addons/phonelab nel tuo progetto"] --> plugin["Attiva il plugin in Impostazioni del progetto > Estensioni"]
+    plugin --> check["Premi <b>Check this computer</b>"]
+    check --> missing{"Manca qualcosa?"}
+    missing -- "sì" --> install["Installa ciò che dice, per esempio Python o Pillow"]
+    install --> check
+    missing -- "no" --> create["Premi <b>Create the files</b>: trova le tue schermate"]
+    create --> list["Controlla l'elenco e aggiungi i casi difficili"]
+    list --> test["Premi <b>Test screens</b>"]
+    test --> right{"Le immagini vanno bene?"}
+    right -- "no" --> fix["Correggi il gioco o l'elenco"]
+    fix --> test
+    right -- "sì" --> accept["Premi <b>All pictures</b> e <b>Graphics work</b>: diventano il riferimento"]
+```
+
+Poi, dopo ogni modifica al gioco:
+
+```mermaid
+flowchart TD
+    change["Modifichi il gioco e salvi"] --> test["Premi <b>Test screens</b>"]
+    test --> opens["Apre ogni schermata, in ogni formato di telefono e lingua"]
+    opens --> compares["Controlla testi, pulsanti e oggetti 3D, e confronta con il riferimento"]
+    compares --> says{"Che cosa dice il riepilogo?"}
+    says -- "<b>THERE ARE PROBLEMS</b>" --> fix["Correggi il gioco"]
+    says -- "<b>SOMETHING CHANGED</b>" --> wanted{"Il cambiamento lo volevi?"}
+    says -- "<b>ALL OK</b>" --> publish{"Stai per pubblicare?"}
+    wanted -- "no" --> fix
+    wanted -- "sì" --> accept["Accettalo: diventa il nuovo riferimento"]
+    accept --> publish
+    fix --> test
+    publish -- "no" --> change
+    publish -- "sì" --> phone["Premi <b>Test on phone</b> e <b>Compare speed</b>"]
+    phone --> fine{"Va tutto bene?"}
+    fine -- "no" --> fix
+    fine -- "sì" --> real["Provalo su un telefono vero, poi pubblica"]
+```
+
 ## Che cosa controlla
 
 - **Impaginazione**: testi e pulsanti fuori dallo schermo, testi che escono dal loro riquadro o sono tagliati, sovrapposizioni, caratteri che mancano nel font, traduzioni mancanti. Funziona dalla prima volta, senza niente con cui confrontare.
 - **Immagini**: ogni schermata è confrontata con il suo riferimento, con una cornice rossa intorno a ciò che è cambiato.
+- **Mondo 3D**: oggetti spariti, nuovi o in un altro posto, testi scritti dentro il mondo, telecamera mancante. È una [beta](checks.md#3d).
 - **Lavoro grafico**: schermate che chiedono alla scheda grafica più di prima, o che si ridisegnano per niente.
-- **Fluidità**: questa versione contro una più vecchia, a turno sullo stesso computer.
+- **Fluidità**: questa versione contro una più vecchia, a turno sullo stesso computer, per il processore e per la scheda grafica.
 - **Telefono simulato**: installazione vera, tocchi veri, tasto Home, rotazione, chiusura e riapertura, e le tue prove in poche righe di Python.
 
 Il tuo progetto viene solo letto: la copia di prova per il telefono è fatta altrove. Le tue partite salvate non vengono toccate.
@@ -124,7 +167,7 @@ Se il terminale non trova Godot, imposta la variabile `GODOT` con il suo percors
 
 ## Trova davvero i difetti?
 
-`python selftest.py` rompe apposta delle copie dell'esempio e di una piccola scena 3D, in 13 modi diversi, e controlla che ogni difetto sia segnalato e che i giochi sani non diano falsi allarmi. Preme anche i pulsanti del pannello, prova il primo elenco delle schermate su un gioco con più scene, e controlla che questa documentazione dica le stesse cose in tutte le lingue. Lancialo dopo aver modificato Phone Lab.
+`python selftest.py` rompe apposta delle copie dell'esempio e di una piccola scena 3D, in 22 modi diversi, e controlla che ogni difetto sia segnalato e che i giochi sani non diano falsi allarmi. Preme anche i pulsanti del pannello, prova il primo elenco delle schermate su un gioco con più scene, e controlla che questa documentazione dica le stesse cose in tutte le lingue. Lancialo dopo aver modificato Phone Lab.
 
 ## Licenza
 

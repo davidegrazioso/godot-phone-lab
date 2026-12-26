@@ -4,6 +4,8 @@ from pathlib import Path
 from . import copies, images
 from .config import WINDOWS, Stop
 
+# a small window: the game is drawn in a viewport of its own, as large as the phone
+WINDOW = ['--fixed-fps', '60', '--disable-vsync', '--audio-driver', 'Dummy', '--resolution', '240x135', '--position', '40,60']
 NOISE = re.compile(r'resources still in use|ObjectDB|RID allocations|leaked at exit|were leaked|PagedAllocator')
 
 
@@ -105,14 +107,14 @@ def screens(config, report, folder, only, skip_import=False):
         size = {'format': f['name'], 'width': f['width'], 'height': f['height']}
         for language in config.languages:
             jobs.append(Job(config, folder, 'layout_%s_%s' % (f['name'], language), ['--headless', '--fixed-fps', '60'], config.project,
-                languages=[language], pictures=False, **size, **common))
+                languages=[language], pictures=False, objects=not jobs, **size, **common))      # one format and one language are enough for the 3D objects
             jobs.append(Job(config, folder, 'pictures_%s_%s' % (f['name'], language),
-                ['--rendering-method', config.renderer, '--fixed-fps', '60', '--disable-vsync', '--audio-driver', 'Dummy', '--resolution', '240x135', '--position', '40,60'], config.project,
-                languages=[language], pictures=True, **size, **common))
+                ['--rendering-method', config.renderer, *WINDOW], config.project,
+                languages=[language], pictures=True, objects=False, **size, **common))
     together = d['jobs'] or max(2, min(8, (os.cpu_count() or 4) - 2))
     print('Checking the screens: %d runs of the game, %d at a time...' % (len(jobs), together), flush=True)
     done = run_all(jobs, together, d['timeout'], report)
-    work, looked = {}, 0
+    work, objects, looked = {}, {}, 0
     for job in jobs:
         result = done[job.name]
         if result is None:
@@ -120,6 +122,7 @@ def screens(config, report, folder, only, skip_import=False):
         for x in result['defects']:
             report.defect(job.name.split('_')[1], x['language'], x['kind'], x['what'], x['screen'])
         work.update(result['work'])
+        objects.update(result['objects'])
         if job.name.startswith('layout'):
             looked += len(result['pictures'])
             report.checks += len(result['pictures'])
@@ -129,7 +132,38 @@ def screens(config, report, folder, only, skip_import=False):
     if not looked and not report.errors:
         report.check('there is at least one screen to check (screens() in %s, or --only)' % config.scenes_file.name, False)
     report.notes.append('Screens checked: %d. Pictures compared: %d.' % (looked, len(work)))
+    compare_objects(config, report, objects)
     compare_work(config, report, work)
+
+
+def compare_objects(config, report, objects):
+    """Which objects of the 3D world are gone, are new or have moved on the screen."""
+    file = config.reference / 'objects.json'
+    old = json.loads(file.read_text(encoding='utf-8')) if file.exists() else {}
+    far = config.desktop['moved_object'] * 100
+    missing = 0
+    for key, now in objects.items():
+        screen = key.split('|')[2]
+        report.checks += len(now)
+        if key not in old:
+            if now:
+                missing += 1
+                report.accept['objects'][key] = now
+            continue
+        before = old[key]
+        moved = {name: max(abs(a - b) for a, b in zip(before[name], now[name])) for name in now if name in before}
+        moved = {name: by for name, by in moved.items() if by > far}
+        found = ['3D object gone from %s: %s' % (screen, name) for name in before if name not in now]
+        found += ['new 3D object in %s: %s' % (screen, name) for name in now if name not in before]
+        if len(moved) > 3 and len(moved) > .7 * len(now):
+            found.append('nearly everything moved in %s: %d 3D objects of %d. Is the camera where it was?' % (screen, len(moved), len(now)))
+        else:
+            found += ['3D object moved in %s: %s, by %.0f%% of the screen' % (screen, name, by) for name, by in sorted(moved.items(), key=lambda x: -x[1])]
+        if found:
+            report.accept['objects'][key] = now
+            report.changes += found[:6] + (['  ... and %d more 3D objects in %s' % (len(found) - 6, screen)] if len(found) > 6 else [])
+    if missing:
+        report.changes.append('3D objects without a reference: %d screens' % missing)
 
 
 def compare_work(config, report, work):
@@ -165,46 +199,56 @@ def frames(config, report, folder, only, against, skip_import=False):
     copies.old_version(config, against, old_folder)
     for project in [old_folder] if skip_import else [config.project, old_folder]:
         import_project(config, project)
-    best, options = {'now': {}, 'old': {}}, ['--headless', '--fixed-fps', '60']
+    # the processor alone, without a window; then the graphics card, which has to draw for real
+    ways = {'processor': ['--headless', '--fixed-fps', '60'], 'graphics card': WINDOW + ['--rendering-method', config.renderer]}
+    best = {way: {'now': {}, 'old': {}} for way in ways}
     f = config.formats[0]
     slow = []
     for turn in range(1, 7):
         print('  turn %d' % turn, flush=True)
         for version, project in (('now', config.project), ('old', old_folder)):
-            job = Job(config, folder, 'frames_%s_%d' % (version, turn), options, project, what='frames', format=f['name'], width=f['width'], height=f['height'],
-                languages=config.languages[:1], only=only, pictures=False)
-            result = run_all([job], 1, config.desktop['timeout'], report)[job.name]
-            if result is None or report.errors:
-                return
-            for name, times in result['frames'].items():
-                # of every frame, the quickest turn: what other programs slowed down goes away
-                before = best[version].get(name)
-                best[version][name] = [min(a, b) for a, b in zip(before, times)] if before else times
-        slow = slower(config, best)
+            for way, options in ways.items():
+                job = Job(config, folder, 'frames_%s_%s_%d' % (way.split()[0], version, turn), options, project, what='frames', format=f['name'],
+                    width=f['width'], height=f['height'], languages=config.languages[:1], only=only, pictures=False, graphics=way != 'processor')
+                result = run_all([job], 1, config.desktop['timeout'], report)[job.name]
+                if result is None or report.errors:
+                    return
+                for name, times in result['frames'].items():
+                    # of every frame, the quickest turn: what other programs slowed down goes away
+                    before = best[way][version].get(name)
+                    best[way][version][name] = [min(a, b) for a, b in zip(before, times)] if before else times
+        slow = [line for way in ways for line in slower(config, best[way], way)]
         if turn >= 3 and not slow:      # if it looks slower, more turns to be sure
             break
-    if not best['now']:
+    names = list(best['processor']['now'])
+    if not names:
         report.check('there is at least one animation to measure (animations() in %s, or --only)' % config.scenes_file.name, False)
         return
-    report.checks += len(best['now'])
+    report.checks += 2 * len(names)
     report.errors += slow
-    for name in best['now']:
-        if name not in best['old']:
+    for name in names:
+        if name not in best['processor']['old']:
             report.notes.append('Animation "%s" is not in %s: not compared.' % (name, against))
             continue
-        a, b = (statistics.median(best[v][name]) / 1000 for v in ('old', 'now'))
-        report.notes.append('%s: usual frame %.2f ms, it was %.2f ms in %s.' % (name, b, a, against))
+        for way in ways:
+            a, b = (statistics.median(best[way][v][name]) / 1000 for v in ('old', 'now'))
+            if b:
+                report.notes.append('%s: usual frame %.2f ms of %s, it was %.2f ms in %s.' % (name, b, way, a, against))
+            else:
+                report.notes.append('%s: this computer does not say how long the %s takes.' % (name, way))
 
 
-def slower(config, best):
+def slower(config, best, way):
+    """The graphics card is quicker than the one of a phone, so for it a smaller difference in milliseconds counts too."""
+    usual, worst = (.3, 2) if way == 'processor' else (.1, 1)
     out = []
     for name in best['now']:
         if name not in best['old']:
             continue
         old, now = best['old'][name], best['now'][name]
         (ma, xa), (mb, xb) = ((statistics.median(t) / 1000, max(t) / 1000) for t in (old, now))
-        if mb > ma * config.frames['median_growth'] and mb - ma > .3:
-            out.append('SLOWER FRAMES in "%s": the usual frame goes from %.1f to %.1f ms of processor' % (name, ma, mb))
-        if xb > xa * config.frames['worst_growth'] and xb - xa > 2:
-            out.append('A NEW STUTTER in "%s": the worst frame goes from %.1f to %.1f ms of processor' % (name, xa, xb))
+        if mb > ma * config.frames['median_growth'] and mb - ma > usual:
+            out.append('SLOWER FRAMES in "%s": the usual frame goes from %.2f to %.2f ms of %s' % (name, ma, mb, way))
+        if xb > xa * config.frames['worst_growth'] and xb - xa > worst:
+            out.append('A NEW STUTTER in "%s": the worst frame goes from %.1f to %.1f ms of %s' % (name, xa, xb, way))
     return out

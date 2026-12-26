@@ -25,6 +25,7 @@ timeout = 240               # 秒
 picture_scale = 0.5         # 画像は半分の大きさで保存されます
 color_tolerance = 14        # この値（0-255）までの色の違いは数えません
 changed_part = 0.0001       # 画像のどれだけが変われば報告するか
+moved_object = 0.01         # 3D の物：画面のどれだけ動いたら報告するか
 work_growth = 1.25          # 描画の負荷：1.25 なら四分の一の増加で報告します
 
 [frames]

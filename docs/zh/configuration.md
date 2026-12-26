@@ -25,6 +25,7 @@ timeout = 240               # 秒
 picture_scale = 0.5         # 图片以一半大小保存
 color_tolerance = 14        # 不超过此值（0-255）的颜色差异不算
 changed_part = 0.0001       # 图片中必须有多大部分发生变化
+moved_object = 0.01         # 3D 物体：移动多远才报告，以屏幕的比例表示
 work_growth = 1.25          # 图形工作量：1.25 表示增加四分之一时报告
 
 [frames]

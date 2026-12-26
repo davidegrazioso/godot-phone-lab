@@ -112,13 +112,15 @@ class Phone:
         return self.screen()['game']
 
     def find(self, name):
-        """The visible button or text with that node name, path or written text, or None. The name can contain *."""
+        """The visible button, text or 3D object with that node name, path or written text, or None. The name can contain *."""
         controls = self.screen()['controls']
         for kind in ('button', 'text'):
             for c in controls:
                 if c['type'] == kind and any(fnmatch.fnmatchcase(c[k], name) for k in ('name', 'path', 'text')):
                     return c
-        return None
+        answer = self.ask(do='find', name=name)      # no button and no text: an object of the 3D world?
+        self.need('the game answers', answer is not None)
+        return answer['found']
 
     def wait_for(self, what, ready, seconds=20):
         """Waits until ready(game state) is true and returns the state."""
@@ -160,7 +162,7 @@ class Phone:
 
     # ------------------------------------------------------------ touching
     def tap(self, name, wait=.6):
-        """A real touch in the middle of a button or text."""
+        """A real touch in the middle of a button, a text or a 3D object."""
         found = self.find(name)
         self.need('there is "%s" to touch' % name, found is not None)
         self.tap_at(found['x'], found['y'], wait)
@@ -223,9 +225,13 @@ def screens(phone):
                 for kind, what in answer['defects']:
                     phone.report.defect('phone ' + f['name'], language, kind, what, name)
                 file = '%s_%s_%s' % (f['name'], language, name)
-                phone.picture(file)
-                images.compare(phone.report, file + '.png', phone.folder / 'pictures' / (file + '.png'), config.reference / 'phone' / (file + '.png'),
-                    phone.folder, config.phone['color_tolerance'], config.phone['changed_part'])
+                reference, limits = config.reference / 'phone' / (file + '.png'), (config.phone['color_tolerance'], config.phone['changed_part'])
+                # now and then the emulator gives a picture that is only half drawn: a real change is still there in the second one
+                if images.differs(phone.picture(file), reference, *limits):
+                    time.sleep(1)
+                    if not images.differs(phone.picture(file), reference, *limits):
+                        phone.report.notes.append('Picture %s came out wrong the first time, and right the second.' % file)
+                images.compare(phone.report, file + '.png', phone.folder / 'pictures' / (file + '.png'), reference, phone.folder, *limits)
     finally:
         phone.format = config.formats[0]
         phone.close()

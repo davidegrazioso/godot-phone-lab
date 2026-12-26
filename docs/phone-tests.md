@@ -27,9 +27,9 @@ Run only some tests by writing `play,language` in **Only**, or with `phone --onl
 | Function | What it does |
 |---|---|
 | `show(screen, language=None)` | goes straight to a screen of `scenes.gd` |
-| `tap(name)` | touches a button or text, by node name, path or written text; `*` stands for anything, as in `'Star*'` |
+| `tap(name)` | touches a button, a text or an object of the 3D world, by node name, path or written text; `*` stands for anything, as in `'Star*'` |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | touches a point, or drags a finger; in pixels of the screen |
-| `find(name)` | the visible button or text: `x`, `y` (its middle), `width`, `height`, `text`, `disabled`; or `None` |
+| `find(name)` | the visible button, text or 3D object: `x`, `y` (its middle), `width`, `height`, `text`, `disabled`; or `None` |
 | `game()` | what `state()` returns |
 | `screen()` | everything: size, visible buttons and texts, and `game` |
 | `wait_for(what, ready, seconds=20)` | waits until `ready(game)` is true and returns the state; if it does not happen, the test ends |
@@ -50,6 +50,6 @@ Run only some tests by writing `play,language` in **Only**, or with `phone --onl
 
 ## How touches know where to go
 
-The test copy of your game has one more autoload, `addons/phonelab/agent.gd`. When asked, it writes the position of buttons and texts in a private file of the game, and Phone Lab reads it through `adb`. The touches are not simulated inside the game: they come from Android, so they go through the same path as a finger.
+The test copy of your game has one more autoload, `addons/phonelab/agent.gd`. When asked, it writes the position of buttons, texts and 3D objects in a private file of the game, and Phone Lab reads it through `adb`. The touches are not simulated inside the game: they come from Android, so they go through the same path as a finger.
 
 The helper is added to a copy of the project, in `.phonelab/copies`. Your project is not changed, and the helper removes itself if it ever ends up in a release build.

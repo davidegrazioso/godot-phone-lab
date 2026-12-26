@@ -18,6 +18,8 @@ Ele vem da posição dos nós, não da imagem, então não precisa de referênci
 | `texts overlap`, `buttons overlap`, `text and button overlap` | textos e botões que se sobrepõem; o que uma caixa opaca cobre não conta |
 | `characters missing from the font` | a fonte mostraria um quadradinho vazio, ou pegaria o caractere do sistema, que muda de celular para celular |
 | `missing translation` | uma chave que os outros idiomas têm e este não |
+| `text partly hidden by an object` | só para textos escritos dentro de um mundo 3D, com `Label3D` |
+| `3D world without a camera` | há objetos 3D, mas nenhuma câmera que os mostre |
 
 Um defeito que por enquanto precisa ficar vai para os conhecidos com **Known defects**, ou `accept defects`: a partir daí só os novos são apontados. Um defeito que está ali de propósito vai em `ignore()`, na [lista de telas](scenes.md).
 
@@ -29,18 +31,24 @@ Cada imagem é comparada com a que está em `tests/phonelab/reference/desktop`. 
 
 Uma mudança não é uma falha: está tudo bem se você a queria. **All pictures**, ou `accept pictures`, faz dela a nova referência. Com `--strict` ela conta como falha, o que é útil em uma compilação automática.
 
+### Objetos do mundo 3D
+
+O lugar de cada objeto 3D na tela é comparado com o que ele tinha, no primeiro formato e no primeiro idioma. O resumo diz `3D object gone` (sumiu), `new 3D object` (novo) ou `3D object moved` (mudou de lugar) quando ele se moveu mais de 1% da tela, com o nome do objeto. Se quase tudo se moveu, ele diz isso em uma linha só: provavelmente a câmera está em outro lugar.
+
+Também são mudanças, e não erros: **All pictures** aceita tudo junto com as imagens. As partículas ficam de fora, porque nunca estão duas vezes no mesmo lugar.
+
 ### Trabalho gráfico
 
-É o número de chamadas de desenho e de formas enviadas à placa de vídeo, e de nós que se redesenham a cada quadro, para uma tela parada. Ao contrário dos quadros por segundo, esses números não dependem do PC. Um aumento de mais de um quarto é apontado. O terceiro número ajuda a encontrar um rótulo que é atualizado o tempo todo sem mudar.
+É o número de chamadas de desenho e de formas enviadas à placa de vídeo, incluindo as sombras, e de nós que se redesenham a cada quadro, para uma tela parada. Ao contrário dos quadros por segundo, esses números não dependem do PC. Um aumento de mais de um quarto é apontado. O terceiro número ajuda a encontrar um rótulo que é atualizado o tempo todo sem mudar.
 
 ## No PC: `frames`
 
-Esta versão é mais lenta do que uma mais antiga? As duas executam as mesmas animações em turnos no mesmo PC, sem janela. O número é o tempo de que o processador precisa para cada quadro, e para cada quadro vale o turno mais rápido, para que os outros programas não atrapalhem. São 3 turnos, e até 6 se algo parecer mais lento. Duas coisas são apontadas:
+Esta versão é mais lenta do que uma mais antiga? As duas executam as mesmas animações em turnos no mesmo PC. O Phone Lab mede o tempo que cada quadro exige do processador, sem janela, e depois da placa de vídeo, com uma janela pequena. Para cada quadro vale o turno mais rápido, para que os outros programas não atrapalhem. São 3 turnos, e até 6 se algo parecer mais lento. Duas coisas são apontadas:
 
-- `SLOWER FRAMES`: o quadro normal leva pelo menos 20% a mais, e pelo menos 0,3 ms a mais.
-- `A NEW STUTTER`: o pior quadro leva pelo menos 40% a mais, e pelo menos 2 ms a mais.
+- `SLOWER FRAMES`: o quadro normal leva pelo menos 20% a mais, e pelo menos 0,3 ms a mais de processador ou 0,1 ms a mais de placa de vídeo.
+- `A NEW STUTTER`: o pior quadro leva pelo menos 40% a mais, e pelo menos 2 ms a mais de processador ou 1 ms a mais de placa de vídeo.
 
-Ele não mede a placa de vídeo. O número de uma versão sozinha não significa nada: só a comparação importa.
+A placa de vídeo de um PC é muito mais rápida do que a de um celular, então uma diferença pequena aqui pode ser grande lá. O número de uma versão sozinha não significa nada: só a comparação importa.
 
 A versão mais antiga é uma tag, um branch ou um commit do git, ou uma pasta (o caminho começa na pasta do jogo). Ela recebe o `addons/phonelab` e a lista de telas de hoje, então uma animação que usa algo que a versão mais antiga não tinha não pode ser comparada.
 
@@ -57,9 +65,18 @@ A versão mais antiga é uma tag, um branch ou um commit do git, ou uma pasta (o
 
 Depois de cada teste, o registro do celular é examinado em busca de erros de script, fechamentos inesperados e travamentos.
 
-## Jogos em 3D
+<a id="3d"></a>
 
-As imagens, o trabalho gráfico, a fluidez e o celular simulado funcionam como em 2D. As verificações de layout olham só para textos e botões: um objeto do mundo 3D no lugar errado só é notado porque a imagem mudou. `frames` não mede a placa de vídeo, que em 3D costuma ter mais trabalho: compare a fluidez também com `phone --against`, e teste em um celular de verdade. As imagens no PC são feitas com o renderizador que o seu projeto usa nos celulares.
+## Jogos em 3D (beta)
+
+O que é verificado em 2D também é verificado em 3D: textos e botões, imagens, trabalho gráfico, fluidez, e o celular simulado com toques de verdade, inclusive em objetos 3D. Além disso, o Phone Lab olha para dentro do mundo: os objetos, os textos e a câmera. As imagens no PC são feitas com o renderizador que o seu projeto usa nos celulares.
+
+É uma versão beta porque foi testada com uma cena pequena, e ainda não com um jogo 3D completo. O que é bom saber:
+
+- Ele não sabe onde um objeto deveria estar: ele diz o que mudou em relação à referência. Olhe com atenção as primeiras imagens.
+- Um `GridMap` não é verificado como objeto, e um `MultiMeshInstance3D` conta como um só objeto: o que muda dentro deles só é notado na imagem.
+- Só um `MeshInstance3D` que não é transparente e não tem esqueleto pode esconder um texto.
+- Um celular sofre muito mais com o 3D do que um PC: compare também com `phone --against`, e teste em um celular de verdade.
 
 ## O que não é verificado
 

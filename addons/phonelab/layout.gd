@@ -1,15 +1,20 @@
 extends RefCounted
 ## Finds layout defects on the screen shown now, from the position of its nodes and not from the
 ## picture: texts and buttons outside the screen, texts that leave their box, cut texts, overlaps,
-## missing characters.
+## missing characters. The texts written inside a 3D world are checked in the same way.
 
+const World := preload("res://addons/phonelab/world.gd")
 const FAINT := 0.1  # nodes more transparent than this do not count
 
 
 ## Returns a list of [kind, what].
-static func check(root: Node, area: Rect2, extra_texts: Array = []) -> Array:
-	var items: Array = []
-	_collect(root, area, 1.0, items)
+static func check(root: Viewport, extra_texts: Array = []) -> Array:
+	var area := root.get_visible_rect()
+	var items := _items(root)
+	var found: Array = []
+	var lost := World.object_without_camera(root)
+	if lost != null:
+		found.append(["3D world without a camera", _short(str(lost.name))])
 	for text in extra_texts:
 		items.append({
 			"type": "text",
@@ -18,7 +23,6 @@ static func check(root: Node, area: Rect2, extra_texts: Array = []) -> Array:
 			"rect": text["rect"],
 			"scrolls": false,
 		})
-	var found: Array = []
 	var texts: Array = []  # texts and buttons that nothing drawn later has covered
 	var buttons: Array = []
 	var boxes: Array = []
@@ -62,6 +66,8 @@ static func check(root: Node, area: Rect2, extra_texts: Array = []) -> Array:
 			if (not buttons[i]["node"].is_ancestor_of(other["node"])
 					and _overlap(buttons[i]["rect"], other["rect"], 0.02)):
 				found.append(["buttons overlap", _pair(buttons[i], other)])
+	for inner in _inner_viewports(root):  # each one is a small screen of its own
+		found.append_array(check(inner))
 	return found
 
 
@@ -84,10 +90,51 @@ static func check_translations(language: String) -> Array:
 
 
 ## Every visible button and text, for the phone tests: they use it to know where to touch.
-static func controls(root: Node, area: Rect2) -> Array:
+static func controls(root: Viewport) -> Array:
+	var items := _items(root).filter(func(item): return item["type"] != "box")
+	for inner in _inner_viewports(root):
+		var frame := inner.get_parent() as SubViewportContainer
+		if frame == null:  # it is shown somewhere in the world, and not as a part of the screen
+			continue
+		var place := frame.get_global_transform_with_canvas()
+		if frame.stretch:
+			place = place.scaled_local(frame.size / inner.get_visible_rect().size)
+		for item in controls(inner):
+			item["rect"] = place * item["rect"]
+			items.append(item)
+	return items
+
+
+## Everything on the screen, in the order in which it is drawn: the 3D world is under the rest.
+static func _items(root: Viewport) -> Array:
 	var items: Array = []
-	_collect(root, area, 1.0, items)
-	return items.filter(func(item): return item["type"] != "box" and item["node"] != null)
+	for text in World.texts(root):
+		var problems := _missing_characters(_font_of(text["node"]), text["text"])
+		if text["hidden"] > 0.0:
+			problems.append("text partly hidden by an object")
+		items.append(_text(text["node"], text["text"], text["rect"], false, problems))
+	_collect(root, root.get_visible_rect(), 1.0, items)
+	return items
+
+
+## The viewports inside this one that are shown now.
+static func _inner_viewports(node: Node) -> Array[SubViewport]:
+	var found: Array[SubViewport] = []
+	for child in node.get_children():
+		if child is SubViewport:
+			if child.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+				found.append(child)
+		elif not ((child is CanvasItem or child is Node3D or child is CanvasLayer
+				or child is Window) and not child.visible):
+			found.append_array(_inner_viewports(child))
+	return found
+
+
+static func _font_of(label: Label3D) -> Font:
+	if label.font != null:
+		return label.font
+	return ThemeDB.get_project_theme().default_font if (ThemeDB.get_project_theme() != null
+			and ThemeDB.get_project_theme().default_font != null) else ThemeDB.fallback_font
 
 
 static func _collect(
@@ -111,7 +158,8 @@ static func _collect(
 			clip = clip.intersection(rect)
 			scrolls = true
 	for child in _in_draw_order(node):
-		_collect(child, clip, alpha, items, scrolls)
+		if not child is SubViewport:
+			_collect(child, clip, alpha, items, scrolls)
 
 
 ## Layers above the others come later, as on the screen.
@@ -192,7 +240,7 @@ static func _label_problems(label: Label) -> Array:
 	return problems
 
 
-static func _text(node: Control, text: String, rect: Rect2, scrolls: bool,
+static func _text(node: Node, text: String, rect: Rect2, scrolls: bool,
 		problems: Array) -> Dictionary:
 	return {
 		"type": "text",

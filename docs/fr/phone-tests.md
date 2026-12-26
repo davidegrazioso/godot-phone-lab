@@ -27,9 +27,9 @@ Pour ne lancer que certains tests, écris `play,language` dans **Only**, ou util
 | Fonction | Ce qu'elle fait |
 |---|---|
 | `show(screen, language=None)` | va directement à un écran de `scenes.gd` |
-| `tap(name)` | touche un bouton ou un texte, par nom de nœud, chemin ou texte écrit ; `*` remplace n'importe quoi, comme dans `'Star*'` |
+| `tap(name)` | touche un bouton, un texte ou un objet du monde 3D, par nom de nœud, chemin ou texte écrit ; `*` remplace n'importe quoi, comme dans `'Star*'` |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | touche un point, ou fait glisser un doigt ; en pixels de l'écran |
-| `find(name)` | le bouton ou texte visible : `x`, `y` (son milieu), `width`, `height`, `text`, `disabled` ; ou `None` |
+| `find(name)` | le bouton, texte ou objet 3D visible : `x`, `y` (son milieu), `width`, `height`, `text`, `disabled` ; ou `None` |
 | `game()` | ce que renvoie `state()` |
 | `screen()` | tout : taille, boutons et textes visibles, et `game` |
 | `wait_for(what, ready, seconds=20)` | attend que `ready(game)` soit vrai et renvoie l'état ; si cela n'arrive pas, le test s'arrête |
@@ -50,6 +50,6 @@ Pour ne lancer que certains tests, écris `play,language` dans **Only**, ou util
 
 ## Comment les touchers savent où aller
 
-La copie de test de ton jeu a un autoload de plus, `addons/phonelab/agent.gd`. Quand on le lui demande, il écrit la position des boutons et des textes dans un fichier privé du jeu, et Phone Lab le lit avec `adb`. Les touchers ne sont pas simulés dans le jeu : ils viennent d'Android, donc ils suivent le même chemin qu'un doigt.
+La copie de test de ton jeu a un autoload de plus, `addons/phonelab/agent.gd`. Quand on le lui demande, il écrit la position des boutons, des textes et des objets 3D dans un fichier privé du jeu, et Phone Lab le lit avec `adb`. Les touchers ne sont pas simulés dans le jeu : ils viennent d'Android, donc ils suivent le même chemin qu'un doigt.
 
 L'assistant est ajouté à une copie du projet, dans `.phonelab/copies`. Ton projet n'est pas modifié, et l'assistant se retire tout seul s'il se retrouve un jour dans une version à publier.

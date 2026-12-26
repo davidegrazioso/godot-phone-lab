@@ -27,9 +27,9 @@ Nur einige Tests startest du, indem du `play,language` in **Only** schreibst, od
 | Funktion | Was sie macht |
 |---|---|
 | `show(screen, language=None)` | geht direkt zu einem Bildschirm aus `scenes.gd` |
-| `tap(name)` | berührt einen Knopf oder Text, nach Node-Name, Pfad oder geschriebenem Text; `*` steht für alles, wie in `'Star*'` |
+| `tap(name)` | berührt einen Knopf, einen Text oder ein Objekt der 3D-Welt, nach Node-Name, Pfad oder geschriebenem Text; `*` steht für alles, wie in `'Star*'` |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | berührt einen Punkt oder zieht einen Finger; in Pixeln des Bildschirms |
-| `find(name)` | der sichtbare Knopf oder Text: `x`, `y` (seine Mitte), `width`, `height`, `text`, `disabled`; oder `None` |
+| `find(name)` | der sichtbare Knopf, Text oder das sichtbare 3D-Objekt: `x`, `y` (seine Mitte), `width`, `height`, `text`, `disabled`; oder `None` |
 | `game()` | was `state()` zurückgibt |
 | `screen()` | alles: Größe, sichtbare Knöpfe und Texte, und `game` |
 | `wait_for(what, ready, seconds=20)` | wartet, bis `ready(game)` wahr ist, und gibt den Zustand zurück; passiert das nicht, endet der Test |
@@ -50,6 +50,6 @@ Nur einige Tests startest du, indem du `play,language` in **Only** schreibst, od
 
 ## Woher die Berührungen wissen, wohin
 
-Die Testkopie deines Spiels hat einen Autoload mehr, `addons/phonelab/agent.gd`. Auf Anfrage schreibt er die Position von Knöpfen und Texten in eine private Datei des Spiels, und Phone Lab liest sie über `adb`. Die Berührungen werden nicht im Spiel simuliert: Sie kommen von Android und nehmen deshalb denselben Weg wie ein Finger.
+Die Testkopie deines Spiels hat einen Autoload mehr, `addons/phonelab/agent.gd`. Auf Anfrage schreibt er die Position von Knöpfen, Texten und 3D-Objekten in eine private Datei des Spiels, und Phone Lab liest sie über `adb`. Die Berührungen werden nicht im Spiel simuliert: Sie kommen von Android und nehmen deshalb denselben Weg wie ein Finger.
 
 Der Helfer kommt in eine Kopie des Projekts, unter `.phonelab/copies`. Dein Projekt wird nicht verändert, und der Helfer entfernt sich selbst, falls er je in einer Release-Version landet.

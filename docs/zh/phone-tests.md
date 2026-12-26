@@ -27,9 +27,9 @@ func state() -> Dictionary:
 | 函数 | 作用 |
 |---|---|
 | `show(screen, language=None)` | 直接进入 `scenes.gd` 中的一个画面 |
-| `tap(name)` | 触摸一个按钮或文字，可以用节点名称、路径或显示的文字；`*` 代表任意内容，例如 `'Star*'` |
+| `tap(name)` | 触摸一个按钮、文字或 3D 世界中的物体，可以用节点名称、路径或显示的文字；`*` 代表任意内容，例如 `'Star*'` |
 | `tap_at(x, y)`、`swipe(x1, y1, x2, y2, seconds)` | 触摸一个点，或拖动手指；以屏幕像素为单位 |
-| `find(name)` | 可见的按钮或文字：`x`、`y`（它的中心）、`width`、`height`、`text`、`disabled`；或者 `None` |
+| `find(name)` | 可见的按钮、文字或 3D 物体：`x`、`y`（它的中心）、`width`、`height`、`text`、`disabled`；或者 `None` |
 | `game()` | `state()` 返回的内容 |
 | `screen()` | 全部信息：大小、可见的按钮和文字，以及 `game` |
 | `wait_for(what, ready, seconds=20)` | 等到 `ready(game)` 为真，然后返回状态；如果一直没有发生，测试结束 |
@@ -50,6 +50,6 @@ func state() -> Dictionary:
 
 ## 触摸如何知道该点哪里
 
-游戏的测试副本多了一个自动加载脚本 `addons/phonelab/agent.gd`。收到请求时，它会把按钮和文字的位置写入游戏的一个私有文件，Phone Lab 再通过 `adb` 读取。触摸不是在游戏内部模拟的：它们来自 Android，所以与手指走的是同一条路径。
+游戏的测试副本多了一个自动加载脚本 `addons/phonelab/agent.gd`。收到请求时，它会把按钮、文字和 3D 物体的位置写入游戏的一个私有文件，Phone Lab 再通过 `adb` 读取。触摸不是在游戏内部模拟的：它们来自 Android，所以与手指走的是同一条路径。
 
 这个助手只会加入 `.phonelab/copies` 中的项目副本。你的项目不会被改动；万一助手进入了发布版本，它也会自行移除。

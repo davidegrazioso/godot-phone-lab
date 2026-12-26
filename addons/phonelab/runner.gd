@@ -4,6 +4,7 @@ extends SceneTree
 ## The job to do is in the file named by PHONELAB_JOB.
 
 const Layout := preload("res://addons/phonelab/layout.gd")
+const World := preload("res://addons/phonelab/world.gd")
 const WORK_FRAMES := 12      # frames over which the work of a screen is measured
 
 var job: Dictionary
@@ -23,7 +24,14 @@ const LIKE_THE_WINDOW: Array[StringName] = [
 ]
 
 var view: SubViewport        # the game runs in here, at the size of the phone, whatever the monitor
-var result := {"defects": [], "pictures": [], "work": {}, "frames": {}, "done": false}
+var result := {
+	"defects": [],
+	"pictures": [],
+	"objects": {},
+	"work": {},
+	"frames": {},
+	"done": false,
+}
 var redraws := 0
 
 
@@ -126,9 +134,12 @@ func _screens() -> void:
 			if job["pictures"]:
 				await _picture(screen, language)
 			else:
-				for defect in Layout.check(view, view.get_visible_rect(), scenes.extra_texts()):
+				for defect in Layout.check(view, scenes.extra_texts()):
 					if not scenes.ignore(screen, defect[0], defect[1]):
 						_defect(screen, language, defect)
+				if job["objects"]:
+					var key := "%s|%s|%s" % [job["format"], language, screen]
+					result["objects"][key] = World.objects(view, scenes.game)
 				result["pictures"].append("%s|%s" % [screen, language])
 
 
@@ -171,10 +182,13 @@ func _picture(screen: String, language: String) -> void:
 ## What was sent to the graphics card in the last frame, in 2D and in 3D.
 func _sent(what: RenderingServer.ViewportRenderInfo) -> int:
 	var id := view.get_viewport_rid()
-	var flat := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS
-	var solid := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
-	return (RenderingServer.viewport_get_render_info(id, flat, what)
-			+ RenderingServer.viewport_get_render_info(id, solid, what))
+	var sum := 0
+	for type: RenderingServer.ViewportRenderInfoType in [
+			RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS,
+			RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
+			RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+		sum += RenderingServer.viewport_get_render_info(id, type, what)
+	return sum
 
 
 ## Counts every node that draws itself again, even when the picture stays the same.
@@ -185,10 +199,13 @@ func _watch(node: Node) -> void:
 		_watch(child)
 
 
-## How long the processor takes for each frame. There is no window and no waiting for the screen
+## How long the processor takes for each frame: there is no window and no waiting for the screen
 ## (--headless --fixed-fps), so the time between two frames is only work.
+## Or, in a job with "graphics", how long the graphics card takes: there it has to draw for real.
 func _animations() -> void:
 	scenes.set_language(job["languages"][0])
+	var id := view.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(id, job["graphics"])
 	for animation in scenes.animations():
 		if not _chosen(animation):
 			continue
@@ -199,7 +216,10 @@ func _animations() -> void:
 		for i in scenes.animation_frames(animation):
 			await process_frame
 			var now := Time.get_ticks_usec()
-			times.append(now - before)
+			if job["graphics"]:
+				times.append(RenderingServer.viewport_get_measured_render_time_gpu(id) * 1000.0)
+			else:
+				times.append(now - before)
 			before = now
 		result["frames"][animation] = times
 

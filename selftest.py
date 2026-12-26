@@ -1,6 +1,7 @@
 """Does Phone Lab find what it says it finds? Breaks a copy of the example game on purpose, in several ways, and
 checks that each defect is reported, that the healthy copy gives no false alarms, that the panel in the editor works, and
-that the documentation says the same in all its languages.  Run:  python selftest.py [godot]"""
+that the documentation says the same in all its languages.  Run:  python selftest.py [godot]
+With --phone it only tries a small 3D world on the simulated phone, with real touches."""
 import os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -13,7 +14,7 @@ from labkit.config import Config
 
 SKIP = shutil.ignore_patterns('.git', '.godot', '.phonelab', '__pycache__', 'reference')
 MAIN, SCENE, IT = 'example/main.gd', 'example/main.tscn', 'example/text/it.po'
-godot = sys.argv[1] if len(sys.argv) > 1 else ''
+godot = next((a for a in sys.argv[1:] if a != '--phone'), '')
 failed = 0
 
 
@@ -48,6 +49,7 @@ DEFECTS = [      # name, changes to the game, what the summary must say
     ('a character the font does not have', [(IT, '"Gioca"', '"Gioca \U00013080"')], 'characters missing from the font'),
     ('a changed colour', [(SCENE, 'Color(0.18, 0.22, 0.42, 1)', 'Color(0.42, 0.22, 0.18, 1)')], 'picture 1080x2400_en_results.png'),
     ('a screen that redraws everything all the time', [(MAIN, '\tshow_page("menu")\n\n', '\tshow_page("menu")\n\tvar t := Timer.new()\n\tadd_child(t)\n\tt.start(0.001)\n\tt.timeout.connect(func(): for n in find_children("*", "Control", true, false): n.queue_redraw())\n\n')], 'MORE GRAPHICS WORK'),
+    ('a text outside a small screen inside the screen', [(MAIN, '\tshow_page("menu")\n\n', '\tshow_page("menu")\n\tvar map := SubViewport.new()\n\tmap.size = Vector2i(200, 200)\n\tvar text := Label.new()\n\ttext.text = "Small map"\n\ttext.position = Vector2(150, 50)\n\tmap.add_child(text)\n\tvar frame := SubViewportContainer.new()\n\tframe.position = Vector2(20, 1200)\n\tframe.add_child(map)\n\tadd_child(frame)\n\n')], 'text outside the screen: Small map'),
     ('a script error', [(MAIN, '\tshow_page("menu")\n\n', '\tshow_page("menu")\n\tvar nothing: Node = null\n\tnothing.show()\n\n')], 'SCRIPT ERROR'),
 ]
 
@@ -79,8 +81,27 @@ WORLD = 'example/world.gd'
 DEFECTS_3D = [
     ('a lamp without its shadows', [(WORLD, 'shadow_enabled = true', 'shadow_enabled = false')], 'picture 1080x2400_en_world.png'),
     ('many more objects', [(WORLD, 'BOXES := 5', 'BOXES := 200')], 'MORE GRAPHICS WORK'),
-    ('a text outside the screen', [(WORLD, 'Vector2(40, 40)', 'Vector2(-60, 40)')], 'text outside the screen: Level 1'),
+    ('a text outside the screen', [(WORLD, 'Vector2(40, 40)', 'Vector2(-60, 40)')], 'text outside the screen: Coins: 0'),
+    ('an object that is gone', [(WORLD, '\t\tboxes.append(box)\n', '\t\tboxes.append(box)\n\t\tbox.visible = i != 3\n')], '3D object gone from world: Box3'),
+    ('an object in the wrong place', [(WORLD, '- 2.0, 0.6,', '- 2.0, 1.4 if i == 1 else 0.6,')], '3D object moved in world: Box1'),
+    ('a camera in the wrong place', [(WORLD, 'Vector3(0, 7, 9)', 'Vector3(3, 7, 9)')], 'nearly everything moved in world'),
+    ('no camera', [(WORLD, 'Vector3.ZERO)\n', 'Vector3.ZERO)\n\tcamera.queue_free()\n')], '3D world without a camera'),
+    ('a text of the world cut by the edge', [(WORLD, 'Vector3(0, 1.0, -3)', 'Vector3(4.9, 1.0, -3)')], 'text outside the screen: EXIT'),
+    ('a text of the world half behind an object', [(WORLD, 'Vector3(0, 1.0, -3)', 'Vector3(0.5, 0.7, -0.6)')], 'text partly hidden by an object: EXIT'),
+    ('a text of the world without a character', [(WORLD, '"EXIT"', '"EXIT \U00013080"')], 'characters missing from the font'),
+    ('a text of the world under one of the screen', [(WORLD, 'Vector2(40, 40)', 'Vector2(300, 560)')], 'texts overlap: EXIT <> Coins: 0'),
 ]
+# a lot of work for the graphics card, and none for the processor
+SLOW_MATERIAL = (WORLD, '\tvar material := StandardMaterial3D.new()\n\tmaterial.albedo_color = color\n', '''\tvar material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = """shader_type spatial;
+void fragment() {
+	float sum = 0.0;
+	for (int i = 0; i < 400; i++) sum += sin(UV.x * float(i) + TIME);
+	ALBEDO = vec3(fract(sum));
+}"""
+	material.set_meta("color", color)
+''')
 
 
 def in_3d(game):
@@ -88,8 +109,10 @@ def in_3d(game):
     shutil.copy(HERE / 'tests/selftest/world.gd', game / WORLD)
     (game / 'example/world.tscn').write_text('[gd_scene format=3]\n\n[ext_resource type="Script" path="res://example/world.gd" id="1"]\n\n'
         '[node name="World" type="Node3D"]\nscript = ExtResource("1")\n', encoding='utf-8')
-    (game / 'tests/phonelab/scenes.gd').write_text('extends "res://addons/phonelab/scenes.gd"\n\n\nfunc main_scene() -> String:\n\treturn "res://example/world.tscn"\n\n\n'
-        'func screens() -> Array:\n\treturn ["world"]\n\n\nfunc prepare(_screen: String) -> void:\n\tgame.turn(0.5)\n', encoding='utf-8')
+    change(game, 'project.godot', 'res://example/main.tscn', 'res://example/world.tscn')
+    (game / 'tests/phonelab/scenes.gd').write_text('extends "res://addons/phonelab/scenes.gd"\n\n\nfunc screens() -> Array:\n\treturn ["world"]\n\n\nfunc prepare(_screen: String) -> void:\n\tgame.turn(0.5)\n\n\n'
+        'func animations() -> Array:\n\treturn ["look"]\n\n\nfunc state() -> Dictionary:\n\treturn {"coins": game.coins, "maps": game.maps}\n', encoding='utf-8')
+    shutil.copy(HERE / 'tests/selftest/world_phone.py', game / 'tests/phonelab/phone_tests.py')
     config = game / 'phonelab.toml'
     config.write_text(config.read_text(encoding='utf-8').replace('["en", "it"]', '["en"]'), encoding='utf-8')
 
@@ -125,12 +148,27 @@ def first_list(base):
     return said, code, out, sorted(p.name for p in (game / '.phonelab/screens/pictures').glob('*.png'))
 
 
+def on_the_phone(base):
+    try:
+        world = base / 'world'
+        shutil.copytree(HERE, world, ignore=SKIP)
+        in_3d(world)
+        code, out = lab(world, 'phone')
+        expect('a 3D world on the simulated phone', code == 0, out)
+        shutil.copytree(world / '.phonelab/phone', HERE / '.phonelab/selftest-phone', dirs_exist_ok=True)
+        return code
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
 def main():
     print('The documentation:')
     found = docs.problems()
     expect('the same in %d languages' % len(docs.LANGUAGES), not found, '\n'.join(found))
     expect('the licence is also in the add-on', (HERE / 'LICENSE').read_text(encoding='utf-8') == (HERE / 'addons/phonelab/LICENSE').read_text(encoding='utf-8'), '')
     base = Path(tempfile.mkdtemp(prefix='phonelab-selftest-'))
+    if '--phone' in sys.argv:
+        return on_the_phone(base)
     try:
         good = base / 'good'
         shutil.copytree(HERE, good, ignore=SKIP)
@@ -182,7 +220,12 @@ def main():
         shutil.copytree(good, slow, ignore=shutil.ignore_patterns('.phonelab'))
         change(slow, MAIN, '\ttime_left -= delta\n', '\ttime_left -= delta\n\tOS.delay_msec(3)\n')
         code, out = lab(slow, 'frames', '--against', '../good')
-        expect('3 ms more in each frame', code == 1 and 'SLOWER FRAMES' in out, out)
+        expect('3 ms more in each frame', code == 1 and 'SLOWER FRAMES' in out and 'ms of processor' in out, out)
+        heavy = base / 'heavy'
+        shutil.copytree(world, heavy, ignore=shutil.ignore_patterns('.phonelab'))
+        change(heavy, *SLOW_MATERIAL)
+        code, out = lab(heavy, 'frames', '--against', '../world')
+        expect('a material in 3D that is slow for the graphics card', code == 1 and re.search('SLOWER FRAMES.*ms of graphics card', out), out)
     finally:
         shutil.rmtree(base, ignore_errors=True)
     print('\nALL OK' if not failed else '\nFAILED: %d' % failed)

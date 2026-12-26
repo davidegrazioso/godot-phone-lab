@@ -28,6 +28,11 @@ def is_black(picture):
     return max(ImageStat.Stat(picture.convert('RGB')).mean) < 4
 
 
+def differs(picture, reference, tolerance, part):
+    """Is it different from its reference? Without a reference, no."""
+    return reference.exists() and difference(Image.open(reference).convert('RGB'), picture, tolerance)[0] > part
+
+
 def compare(report, name, file, reference, folder, tolerance, part):
     """Compares a new picture with its reference and writes the outcome in the report."""
     report.checks += 1

@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Italiano](../it/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [Português](../pt/README.md) · [हिन्दी](../hi/README.md) · **简体中文** · [日本語](../ja/README.md)
 
-自动测试玩家在 Godot 游戏中看到的内容，2D 或 3D 都可以。Phone Lab 会替你打开游戏的每个画面，涵盖最常见的手机屏幕规格和每种语言，既在电脑上，也在模拟的 Android 手机上，并告诉你哪里出了问题。只需在编辑器里点一个按钮，或运行一条命令，然后阅读一份简短的摘要。
+自动测试玩家在 Godot 游戏中看到的内容，2D 或 3D（[测试版](checks.md#3d)）都可以。Phone Lab 会替你打开游戏的每个画面，涵盖最常见的手机屏幕规格和每种语言，既在电脑上，也在模拟的 Android 手机上，并告诉你哪里出了问题。只需在编辑器里点一个按钮，或运行一条命令，然后阅读一份简短的摘要。
 
 ## 它有什么用
 
@@ -19,12 +19,55 @@
 
 **你要做什么**：检查一次画面列表，然后点一个按钮并阅读结果。如果某个变化是你想要的，再点另一个按钮接受它。
 
+## 一步一步看它如何工作
+
+第一次使用时，这样让它运行起来：
+
+```mermaid
+flowchart TD
+    copy["把 addons/phonelab 文件夹复制到你的项目中"] --> plugin["在 项目设置 > 插件 中启用插件"]
+    plugin --> check["点击 <b>Check this computer</b>"]
+    check --> missing{"缺少什么吗？"}
+    missing -- "是" --> install["安装它提示的内容，例如 Python 或 Pillow"]
+    install --> check
+    missing -- "否" --> create["点击 <b>Create the files</b>：它会找到你的画面"]
+    create --> list["检查列表，补充困难的情况"]
+    list --> test["点击 <b>Test screens</b>"]
+    test --> right{"图片正确吗？"}
+    right -- "否" --> fix["修正游戏或列表"]
+    fix --> test
+    right -- "是" --> accept["点击 <b>All pictures</b> 和 <b>Graphics work</b>：它们成为参考"]
+```
+
+之后，每次修改游戏后：
+
+```mermaid
+flowchart TD
+    change["你修改游戏并保存"] --> test["点击 <b>Test screens</b>"]
+    test --> opens["它以每种手机规格和每种语言打开每个画面"]
+    opens --> compares["它检查文字、按钮和 3D 物体，并与参考比较"]
+    compares --> says{"摘要说了什么？"}
+    says -- "<b>THERE ARE PROBLEMS</b>" --> fix["修正游戏"]
+    says -- "<b>SOMETHING CHANGED</b>" --> wanted{"这个变化是你想要的吗？"}
+    says -- "<b>ALL OK</b>" --> publish{"准备发布了吗？"}
+    wanted -- "否" --> fix
+    wanted -- "是" --> accept["接受它：它成为新的参考"]
+    accept --> publish
+    fix --> test
+    publish -- "否" --> change
+    publish -- "是" --> phone["点击 <b>Test on phone</b> 和 <b>Compare speed</b>"]
+    phone --> fine{"一切正常吗？"}
+    fine -- "否" --> fix
+    fine -- "是" --> real["在真实的手机上试一试，然后发布"]
+```
+
 ## 它检查什么
 
 - **布局**：超出屏幕的文字和按钮、超出边框或被截断的文字、重叠、字体中缺少的字符、缺失的翻译。第一次运行就能用，不需要任何对照。
 - **图片**：每个画面都与参考图比较，变化的地方用红框标出。
+- **3D 世界**：消失的、新出现的或换了位置的物体，写在世界里的文字，缺失的摄像机。目前是[测试版](checks.md#3d)。
 - **图形工作量**：比以前更消耗显卡的画面，或者无缘无故反复重绘的画面。
-- **流畅度**：当前版本与旧版本在同一台电脑上轮流比较。
+- **流畅度**：当前版本与旧版本在同一台电脑上轮流比较，处理器和显卡都会测量。
 - **模拟手机**：真实的安装、真实的触摸、主屏幕键、旋转、关闭后重新打开，还有你自己用几行 Python 写的测试。
 
 你的项目只会被读取：手机用的测试副本在别处生成。你的游戏存档不会被改动。
@@ -124,7 +167,7 @@ python addons/phonelab/phonelab.py screens
 
 ## 它真的能发现缺陷吗？
 
-`python selftest.py` 会用 13 种不同的方式故意弄坏示例和一个小型 3D 场景的副本，并检查每个缺陷是否都被报告，以及正常的游戏是否不会误报。它还会点击面板上的按钮，在一个有多个场景的游戏上试用第一份画面列表，并检查本文档在所有语言中的内容是否一致。修改 Phone Lab 之后请运行它。
+`python selftest.py` 会用 22 种不同的方式故意弄坏示例和一个小型 3D 场景的副本，并检查每个缺陷是否都被报告，以及正常的游戏是否不会误报。它还会点击面板上的按钮，在一个有多个场景的游戏上试用第一份画面列表，并检查本文档在所有语言中的内容是否一致。修改 Phone Lab 之后请运行它。
 
 ## 许可证
 

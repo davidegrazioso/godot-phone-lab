@@ -27,9 +27,9 @@ Per eseguire solo alcune prove scrivi `play,language` in **Only**, o usa `phone 
 | Funzione | Che cosa fa |
 |---|---|
 | `show(screen, language=None)` | va direttamente a una schermata di `scenes.gd` |
-| `tap(name)` | tocca un pulsante o un testo, per nome del nodo, percorso o testo scritto; `*` sta per qualsiasi cosa, come in `'Star*'` |
+| `tap(name)` | tocca un pulsante, un testo o un oggetto del mondo 3D, per nome del nodo, percorso o testo scritto; `*` sta per qualsiasi cosa, come in `'Star*'` |
 | `tap_at(x, y)`, `swipe(x1, y1, x2, y2, seconds)` | tocca un punto, o trascina un dito; in pixel dello schermo |
-| `find(name)` | il pulsante o testo visibile: `x`, `y` (il suo centro), `width`, `height`, `text`, `disabled`; oppure `None` |
+| `find(name)` | il pulsante, testo o oggetto 3D visibile: `x`, `y` (il suo centro), `width`, `height`, `text`, `disabled`; oppure `None` |
 | `game()` | ciò che restituisce `state()` |
 | `screen()` | tutto: dimensioni, pulsanti e testi visibili, e `game` |
 | `wait_for(what, ready, seconds=20)` | aspetta che `ready(game)` sia vero e restituisce lo stato; se non succede, la prova finisce |
@@ -50,6 +50,6 @@ Per eseguire solo alcune prove scrivi `play,language` in **Only**, o usa `phone 
 
 ## Come fanno i tocchi a sapere dove andare
 
-La copia di prova del tuo gioco ha un autoload in più, `addons/phonelab/agent.gd`. Quando glielo si chiede, scrive la posizione di pulsanti e testi in un file privato del gioco, e Phone Lab lo legge con `adb`. I tocchi non sono simulati dentro il gioco: arrivano da Android, quindi fanno la stessa strada di un dito.
+La copia di prova del tuo gioco ha un autoload in più, `addons/phonelab/agent.gd`. Quando glielo si chiede, scrive la posizione di pulsanti, testi e oggetti 3D in un file privato del gioco, e Phone Lab lo legge con `adb`. I tocchi non sono simulati dentro il gioco: arrivano da Android, quindi fanno la stessa strada di un dito.
 
 L'aiutante è aggiunto a una copia del progetto, in `.phonelab/copies`. Il tuo progetto non viene cambiato, e l'aiutante si toglie da solo se mai finisse in una versione da pubblicare.

@@ -2,7 +2,7 @@
 
 **English** · [Italiano](docs/it/README.md) · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md) · [Português](docs/pt/README.md) · [हिन्दी](docs/hi/README.md) · [简体中文](docs/zh/README.md) · [日本語](docs/ja/README.md)
 
-Automatic tests for what players see in a Godot game, in 2D or in 3D. Phone Lab opens every screen of your game for you, in the most common phone formats and in every language, on the PC and on a simulated Android phone, and tells you what broke. You press a button in the editor, or run one command, and read a short summary.
+Automatic tests for what players see in a Godot game, in 2D or in 3D ([beta](docs/checks.md#3d)). Phone Lab opens every screen of your game for you, in the most common phone formats and in every language, on the PC and on a simulated Android phone, and tells you what broke. You press a button in the editor, or run one command, and read a short summary.
 
 ## What it is for
 
@@ -19,12 +19,55 @@ With 10 screens, 9 languages and 4 phone formats there are 360 screens to look a
 
 **What you do**: check the list of your screens once, then press a button and read the result. If you wanted a change, you accept it with another button.
 
+## How it works, step by step
+
+The first time, to make it work:
+
+```mermaid
+flowchart TD
+    copy["Copy the addons/phonelab folder into your project"] --> plugin["Turn on the plugin in Project Settings > Plugins"]
+    plugin --> check["Press <b>Check this computer</b>"]
+    check --> missing{"Is anything missing?"}
+    missing -- "yes" --> install["Install what it says, such as Python or Pillow"]
+    install --> check
+    missing -- "no" --> create["Press <b>Create the files</b>: it finds your screens"]
+    create --> list["Check the list and add the difficult cases"]
+    list --> test["Press <b>Test screens</b>"]
+    test --> right{"Are the pictures right?"}
+    right -- "no" --> fix["Fix the game or the list"]
+    fix --> test
+    right -- "yes" --> accept["Press <b>All pictures</b> and <b>Graphics work</b>: they become the reference"]
+```
+
+Then, after every change to the game:
+
+```mermaid
+flowchart TD
+    change["You change the game and save"] --> test["Press <b>Test screens</b>"]
+    test --> opens["It opens every screen, in every phone format and language"]
+    opens --> compares["It checks texts, buttons and 3D objects, and compares with the reference"]
+    compares --> says{"What does the summary say?"}
+    says -- "<b>THERE ARE PROBLEMS</b>" --> fix["Fix the game"]
+    says -- "<b>SOMETHING CHANGED</b>" --> wanted{"Did you want the change?"}
+    says -- "<b>ALL OK</b>" --> publish{"Are you about to publish?"}
+    wanted -- "no" --> fix
+    wanted -- "yes" --> accept["Accept it: it becomes the new reference"]
+    accept --> publish
+    fix --> test
+    publish -- "no" --> change
+    publish -- "yes" --> phone["Press <b>Test on phone</b> and <b>Compare speed</b>"]
+    phone --> fine{"Is everything fine?"}
+    fine -- "no" --> fix
+    fine -- "yes" --> real["Try it on a real phone, then publish"]
+```
+
 ## What it checks
 
 - **Layout**: texts and buttons outside the screen, texts that leave their box or are cut, overlaps, characters missing from the font, missing translations. It works from the first run, with nothing to compare with.
 - **Pictures**: every screen is compared with its reference, with a red frame around what changed.
+- **3D world**: objects that are gone, new or in another place, texts written inside the world, a missing camera. It is a [beta](docs/checks.md#3d).
 - **Graphics work**: screens that ask more of the graphics card than before, or that draw themselves again for nothing.
-- **Smoothness**: this version against an older one, in turns on the same computer.
+- **Smoothness**: this version against an older one, in turns on the same computer, for the processor and for the graphics card.
 - **Simulated phone**: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in a few lines of Python.
 
 Your project is only read: the test copy for the phone is made somewhere else. Your saved games are not touched.
@@ -124,7 +167,7 @@ If the terminal does not find Godot, set the `GODOT` variable to its path.
 
 ## Does it really find defects?
 
-`python selftest.py` breaks copies of the example and of a small 3D scene on purpose, in 13 different ways, and checks that each defect is reported and that the healthy games give no false alarms. It also presses the buttons of the panel, tries the first list of screens on a game with several scenes, and checks that this documentation says the same things in all its languages. Run it after changing Phone Lab.
+`python selftest.py` breaks copies of the example and of a small 3D scene on purpose, in 22 different ways, and checks that each defect is reported and that the healthy games give no false alarms. It also presses the buttons of the panel, tries the first list of screens on a game with several scenes, and checks that this documentation says the same things in all its languages. Run it after changing Phone Lab.
 
 ## Licence
 

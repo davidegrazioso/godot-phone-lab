@@ -4,6 +4,7 @@ extends Node
 ## real, and come from Android.
 
 const Layout := preload("res://addons/phonelab/layout.gd")
+const World := preload("res://addons/phonelab/world.gd")
 const ORDER := "user://phonelab_order.json"
 const ANSWER := "user://phonelab_answer.json"
 
@@ -41,6 +42,8 @@ func _obey(order: Dictionary) -> void:
 	match order["do"]:
 		"state":
 			answer = _state()
+		"find":
+			answer["found"] = _find_in_world(order["name"])
 		"show", "play":
 			scenes.set_language(order["language"])
 			seed(1)
@@ -50,7 +53,7 @@ func _obey(order: Dictionary) -> void:
 				for i in maxi(2, scenes.settle_frames(order["name"])):
 					await get_tree().process_frame
 				var window := get_tree().root
-				var found := Layout.check(window, window.get_visible_rect(), scenes.extra_texts())
+				var found := Layout.check(window, scenes.extra_texts())
 				answer["defects"] = found.filter(
 						func(d): return not scenes.ignore(order["name"], d[0], d[1]))
 			else:
@@ -75,26 +78,35 @@ func _restart() -> void:
 ## What is on the screen, with positions in real pixels of the phone.
 func _state() -> Dictionary:
 	var window := get_tree().root
-	var to_pixels := window.get_final_transform()
-	var controls := []
-	for item in Layout.controls(window, window.get_visible_rect()):
-		var rect: Rect2 = to_pixels * item["rect"]
-		var middle := rect.get_center()
-		var node: Control = item["node"]
-		controls.append({
-			"type": item["type"],
-			"name": str(node.name),
-			"path": str(node.get_path()),
-			"text": item["text"],
-			"x": middle.x,
-			"y": middle.y,
-			"width": rect.size.x,
-			"height": rect.size.y,
-			"disabled": node is BaseButton and node.disabled,
-		})
+	var controls := Layout.controls(window).map(
+			func(item): return _described(item["type"], item["node"], item["text"], item["rect"]))
 	return {
 		"width": window.size.x,
 		"height": window.size.y,
 		"controls": controls,
 		"game": scenes.state(),
+	}
+
+
+## An object of the 3D world, searched only when no button or text has that name.
+func _find_in_world(wanted: String) -> Variant:
+	var found := World.find(get_tree().root, wanted)
+	if found.is_empty():
+		return null
+	return _described("object", found["node"], "", found["rect"])
+
+
+func _described(type: String, node: Node, text: String, place: Rect2) -> Dictionary:
+	var rect := get_tree().root.get_final_transform() * place
+	var middle := rect.get_center()
+	return {
+		"type": type,
+		"name": str(node.name),
+		"path": str(node.get_path()),
+		"text": text,
+		"x": middle.x,
+		"y": middle.y,
+		"width": rect.size.x,
+		"height": rect.size.y,
+		"disabled": node is BaseButton and node.disabled,
 	}

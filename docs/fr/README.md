@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Italiano](../it/README.md) · [Deutsch](../de/README.md) · **Français** · [Español](../es/README.md) · [Português](../pt/README.md) · [हिन्दी](../hi/README.md) · [简体中文](../zh/README.md) · [日本語](../ja/README.md)
 
-Des tests automatiques de ce que les joueurs voient dans un jeu Godot, en 2D ou en 3D. Phone Lab ouvre à ta place chaque écran de ton jeu, dans les formats de téléphone les plus courants et dans chaque langue, sur le PC et sur un téléphone Android simulé, et te dit ce qui s'est cassé. Tu appuies sur un bouton dans l'éditeur, ou tu lances une commande, et tu lis un court résumé.
+Des tests automatiques de ce que les joueurs voient dans un jeu Godot, en 2D ou en 3D ([bêta](checks.md#3d)). Phone Lab ouvre à ta place chaque écran de ton jeu, dans les formats de téléphone les plus courants et dans chaque langue, sur le PC et sur un téléphone Android simulé, et te dit ce qui s'est cassé. Tu appuies sur un bouton dans l'éditeur, ou tu lances une commande, et tu lis un court résumé.
 
 ## À quoi ça sert
 
@@ -19,12 +19,55 @@ Avec 10 écrans, 9 langues et 4 formats de téléphone, il y a 360 écrans à re
 
 **Ce que tu fais** : tu vérifies une fois la liste de tes écrans, puis tu appuies sur un bouton et tu lis le résultat. Si tu voulais un changement, tu l'acceptes avec un autre bouton.
 
+## Comment ça marche, étape par étape
+
+La première fois, pour que ça marche :
+
+```mermaid
+flowchart TD
+    copy["Copie le dossier addons/phonelab dans ton projet"] --> plugin["Active le plugin dans Paramètres du projet > Extensions"]
+    plugin --> check["Appuie sur <b>Check this computer</b>"]
+    check --> missing{"Manque-t-il quelque chose ?"}
+    missing -- "oui" --> install["Installe ce qu'il indique, par exemple Python ou Pillow"]
+    install --> check
+    missing -- "non" --> create["Appuie sur <b>Create the files</b> : il trouve tes écrans"]
+    create --> list["Vérifie la liste et ajoute les cas difficiles"]
+    list --> test["Appuie sur <b>Test screens</b>"]
+    test --> right{"Les images sont-elles bonnes ?"}
+    right -- "non" --> fix["Corrige le jeu ou la liste"]
+    fix --> test
+    right -- "oui" --> accept["Appuie sur <b>All pictures</b> et <b>Graphics work</b> : ils deviennent la référence"]
+```
+
+Ensuite, après chaque modification du jeu :
+
+```mermaid
+flowchart TD
+    change["Tu modifies le jeu et tu enregistres"] --> test["Appuie sur <b>Test screens</b>"]
+    test --> opens["Il ouvre chaque écran, dans chaque format de téléphone et chaque langue"]
+    opens --> compares["Il vérifie textes, boutons et objets 3D, et compare avec la référence"]
+    compares --> says{"Que dit le résumé ?"}
+    says -- "<b>THERE ARE PROBLEMS</b>" --> fix["Corrige le jeu"]
+    says -- "<b>SOMETHING CHANGED</b>" --> wanted{"Voulais-tu ce changement ?"}
+    says -- "<b>ALL OK</b>" --> publish{"Vas-tu publier ?"}
+    wanted -- "non" --> fix
+    wanted -- "oui" --> accept["Accepte-le : il devient la nouvelle référence"]
+    accept --> publish
+    fix --> test
+    publish -- "non" --> change
+    publish -- "oui" --> phone["Appuie sur <b>Test on phone</b> et <b>Compare speed</b>"]
+    phone --> fine{"Tout va bien ?"}
+    fine -- "non" --> fix
+    fine -- "oui" --> real["Essaie sur un vrai téléphone, puis publie"]
+```
+
 ## Ce qu'il vérifie
 
 - **Mise en page** : textes et boutons hors de l'écran, textes qui sortent de leur cadre ou qui sont coupés, superpositions, caractères absents de la police, traductions manquantes. Cela marche dès la première fois, sans rien à quoi comparer.
 - **Images** : chaque écran est comparé à sa référence, avec un cadre rouge autour de ce qui a changé.
+- **Monde 3D** : objets disparus, nouveaux ou à un autre endroit, textes écrits dans le monde, caméra manquante. C'est une [bêta](checks.md#3d).
 - **Travail graphique** : écrans qui demandent plus qu'avant à la carte graphique, ou qui se redessinent pour rien.
-- **Fluidité** : cette version contre une plus ancienne, à tour de rôle sur le même ordinateur.
+- **Fluidité** : cette version contre une plus ancienne, à tour de rôle sur le même ordinateur, pour le processeur et pour la carte graphique.
 - **Téléphone simulé** : vraie installation, vrais touchers, bouton d'accueil, rotation, fermeture et réouverture, et tes propres tests en quelques lignes de Python.
 
 Ton projet est seulement lu : la copie de test pour le téléphone est faite ailleurs. Tes parties sauvegardées ne sont pas touchées.
@@ -124,7 +167,7 @@ Si le terminal ne trouve pas Godot, donne son chemin à la variable `GODOT`.
 
 ## Trouve-t-il vraiment les défauts ?
 
-`python selftest.py` casse exprès des copies de l'exemple et d'une petite scène 3D, de 13 façons différentes, et vérifie que chaque défaut est signalé et que les jeux sains ne donnent pas de fausses alertes. Il appuie aussi sur les boutons du panneau, essaie la première liste des écrans sur un jeu à plusieurs scènes, et vérifie que cette documentation dit la même chose dans toutes ses langues. Lance-le après avoir modifié Phone Lab.
+`python selftest.py` casse exprès des copies de l'exemple et d'une petite scène 3D, de 22 façons différentes, et vérifie que chaque défaut est signalé et que les jeux sains ne donnent pas de fausses alertes. Il appuie aussi sur les boutons du panneau, essaie la première liste des écrans sur un jeu à plusieurs scènes, et vérifie que cette documentation dit la même chose dans toutes ses langues. Lance-le après avoir modifié Phone Lab.
 
 ## Licence
 
