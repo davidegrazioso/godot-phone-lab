@@ -52,6 +52,8 @@ def prepare(config, folder):
     for abi in ('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'):
         block = set_option(block, 'architectures/' + abi, 'true' if abi == config.abi() else 'false')
     block = set_option(block, 'gradle_build/export_format', '0')      # an .apk, not an .aab
+    if config.phone['forbidden']:      # compressed scripts would hide the forbidden texts from check_forbidden
+        block = re.sub(r'(?m)^script_export_mode=.*$', 'script_export_mode=0', block)
     # the tests are usually kept out of the game: here they are needed
     needed = ['addons/phonelab/agent.gd', 'addons/phonelab/layout.gd', 'addons/phonelab/scenes.gd', config.scenes.removeprefix('res://')]
     found = re.search(r'(?m)^exclude_filter="(.*)"', block)
@@ -114,10 +116,11 @@ def check_forbidden(config, apk):
     words = config.phone['forbidden']
     if not words:
         return
+    found = None
     with zipfile.ZipFile(apk) as z:
         for name in z.namelist():
             data = z.read(name)
-            for word in words:
-                if word.encode() in data or word.encode('utf-16le') in data:
-                    apk.unlink()
-                    raise Stop('the test copy contains the forbidden text "%s" (in %s): I deleted it and stopped' % (word, name))
+            found = found or next(((w, name) for w in words if w.encode() in data or w.encode('utf-16le') in data), None)
+    if found:
+        apk.unlink()
+        raise Stop('the test copy contains the forbidden text "%s" (in %s): I deleted it and stopped' % found)
