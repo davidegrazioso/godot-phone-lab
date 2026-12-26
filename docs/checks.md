@@ -49,7 +49,7 @@ do not disturb. There are three turns, and up to six if something looks slower. 
 
 It does not measure the graphics card. The number for one version alone means nothing: only the comparison does.
 
-The older version is a git tag, branch or commit, or a folder. It gets today's `addons/phonelab` and today's list of screens,
+The older version is a git tag, branch or commit, or a folder (its path starts from the folder of the game). It gets today's `addons/phonelab` and today's list of screens,
 so an animation that uses something the older version did not have cannot be compared.
 
 ## On the simulated phone: `phone`
