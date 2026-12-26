@@ -1,85 +1,96 @@
 # Godot Phone Lab
 
-*[Leggi in italiano](README.it.md)*
+**English** · [Italiano](docs/it/README.md) · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md) · [Português](docs/pt/README.md) · [हिन्दी](docs/hi/README.md) · [简体中文](docs/zh/README.md) · [日本語](docs/ja/README.md)
 
-Automatic tests for what players see in a Godot game: every screen, in the most common formats of phone and in every language,
-on the PC and on a simulated Android phone. One command, and a short summary to read.
+Automatic tests for what players see in a Godot game, in 2D or in 3D. Phone Lab opens every screen of your game for you, in the most common phone formats and in every language, on the PC and on a simulated Android phone, and tells you what broke. You press a button in the editor, or run one command, and read a short summary.
 
-- **Layout**: texts and buttons outside the screen, texts that leave their box or are cut, overlaps, characters missing from
-  the font, missing translations. It works from the first run, with nothing to compare with.
-- **Pictures**: every screen compared with its reference, with a red frame around what changed.
+## What it is for
+
+With 10 screens, 9 languages and 4 phone formats there are 360 screens to look at after every change. Phone Lab looks at them for you. Some examples of what it finds:
+
+- The title fits in English, but in Italian it is longer and goes outside the screen.
+- A button ends up on top of another one, only on small phones.
+- You changed the menu and, without noticing, the shop changed too: you see before and now, with a red frame.
+- A text was never translated into German.
+- The new version is slower than the one before.
+- On the phone the game does not open, or stays black when you come back from the Home screen.
+
+**What it does not do**: it does not say whether the game is fun, it does not discover a mistake in the rules, such as a score counted wrong, unless you write a test for it, and it does not replace a real phone for speed, battery, ads and purchases.
+
+**What you do**: check the list of your screens once, then press a button and read the result. If you wanted a change, you accept it with another button.
+
+## What it checks
+
+- **Layout**: texts and buttons outside the screen, texts that leave their box or are cut, overlaps, characters missing from the font, missing translations. It works from the first run, with nothing to compare with.
+- **Pictures**: every screen is compared with its reference, with a red frame around what changed.
 - **Graphics work**: screens that ask more of the graphics card than before, or that draw themselves again for nothing.
 - **Smoothness**: this version against an older one, in turns on the same computer.
-- **Simulated phone**: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in
-  a few lines of Python.
+- **Simulated phone**: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in a few lines of Python.
 
 Your project is only read: the test copy for the phone is made somewhere else. Your saved games are not touched.
 
-![A changed picture: before on the left, now on the right](docs/images/changed.png)
+![The panel in the editor, with a changed picture](docs/images/panel.png)
 
 ## What you need
 
-- Godot 4 and Python 3.11 or newer, with Pillow: `python -m pip install Pillow`
-- For the phone only: Android Studio with a simulated phone (Android 14 is the one it was tried with), and an Android export
-  preset that works in your project
+- Godot 4.8 is the version it was tried with. The panel needs at least Godot 4.6.
+- Python 3.11 or newer, with Pillow: `python -m pip install Pillow`
+- Only for the phone: Android Studio with a simulated phone (it was tried with Android 14), and an Android export preset that works in your project.
 
-Tried on Windows 11 with Godot 4.8. The code for macOS and Linux is there, but nobody has tried it yet.
-
-## Try it with the example
-
-This repository is itself a small Godot game, Star Catch, with its tests.
-
-```
-git clone https://github.com/davidegrazioso/godot-phone-lab
-cd godot-phone-lab
-python addons/phonelab/phonelab.py doctor
-python addons/phonelab/phonelab.py screens
-python addons/phonelab/phonelab.py phone
-```
-
-If Godot is not found, set the `GODOT` variable to its path.
+It was tried on Windows 11. The code for macOS and Linux is there, but nobody has tried it yet.
 
 ## Use it in your game
 
-1. Copy the `addons/phonelab` folder into your project. There is no plugin to turn on.
-2. From the folder of the game, run `python addons/phonelab/phonelab.py init`. It creates `phonelab.toml` and `tests/phonelab`.
-3. List your screens in `tests/phonelab/scenes.gd`: a name, and how to get there.
+1. Copy the `addons/phonelab` folder into your project.
+2. Turn on **Godot Phone Lab** in Project > Project Settings > Plugins. The **Phone Lab** panel appears at the bottom of the editor.
+3. Press **Check this computer**: it says what is missing. Then press **Create the files**: it creates `phonelab.toml` and `tests/phonelab`, with a first list of your screens made by reading the project.
+4. Check the list in `tests/phonelab/scenes.gd`, and add the difficult cases, which nobody can guess: a lost game with a very high score, the longest name, a full inventory.
 
-   ```gdscript
-   extends "res://addons/phonelab/scenes.gd"
+```gdscript
+extends "res://addons/phonelab/scenes.gd"
 
-   func screens() -> Array:
-   	return ["menu", "game_over"]
 
-   func prepare(screen: String) -> void:
-   	match screen:
-   		"menu":
-   			game.show_page("menu")
-   		"game_over":
-   			game.score = 9999
-   			game.show_page("game_over")
-   ```
+func screens() -> Array:
+	return ["menu", "shop", "game_over"]
 
-4. Run `screens`. Look at the pictures in `.phonelab/screens/pictures` and, if they are right, make them the reference with
-   `accept pictures work`.
-5. Add `addons/phonelab/*` and `tests/*` to the files to exclude in your export presets: players do not need them.
 
-If your game has ads, read [this](docs/configuration.md#ads-servers-and-other-things-that-must-not-be-real) before `phone`.
+func prepare(screen: String) -> void:
+	match screen:
+		"menu":
+			pass  # the main scene, as it opens
+		"shop":
+			await open_scene("res://shop.tscn")  # found by reading the project
+		"game_over":
+			game.score = 9999  # a difficult case, added by hand
+			game.show_page("game_over")
+```
 
-## Commands
+5. Save, and press **Test screens**. Look at the pictures and, if they are right, make them the reference with **All pictures** and **Graphics work**.
+6. Add `addons/phonelab/*` and `tests/*` to the files to exclude in your export presets: players do not need them.
 
-All start with `python addons/phonelab/phonelab.py`.
+If your game has ads, read [this](docs/configuration.md#ads) before you press **Test on phone**.
 
-| Command | What it does |
-|---|---|
-| `init` | creates the files for a new game |
-| `doctor` | says what is missing on this computer |
-| `screens` | layout, pictures and graphics work, on the PC. `--only menu,shop_*`, `--strict` |
-| `frames --against v1.2` | is it slower than that version? The version is something git knows, or a folder |
-| `phone` | the tests on the simulated phone. `--only launch,play`, `--against v1.2`, `--skip-build`, `--leave-on`, `--strict` |
-| `accept pictures work defects` | what the last run found becomes the reference. One or more of the three, `--only` to choose |
+## Buttons and commands
 
-The summary is printed and saved in `.phonelab/<command>/summary.txt`:
+Everything the panel does can also be done from a terminal, in the folder of the game, for example in an automatic build. All the commands start with `python addons/phonelab/phonelab.py`.
+
+| Button | Command | What it does |
+|---|---|---|
+| Create the files | `init` | creates the files for a new game, with a first list of its screens |
+| Check this computer | `doctor` | says what is missing on this computer |
+| Test screens | `screens` | layout, pictures and graphics work, on the PC |
+| Test on phone | `phone` | the tests on the simulated phone; it takes some minutes |
+| Compare speed | `frames` | is this version slower than an older one? |
+| Accept | `accept pictures work defects` | what the last run found becomes the reference; one or more of the three words |
+
+- **Only**, or `--only menu,shop_*`, chooses the screens, animations or phone tests.
+- **Against**, or `--against v1.2`, chooses the older version: something git knows, or a folder.
+- `--strict` treats a change from the reference as a failure.
+- `--skip-build` uses the last test copy again, and `--leave-on` does not turn off the simulated phone. Both are for `phone`.
+
+In the panel, a double click on the name of a picture opens it at full size.
+
+The summary is also saved in `.phonelab/<command>/summary.txt`:
 
 ```
 THERE ARE PROBLEMS - Star Catch, screens, 25 checks in 0.2 minutes, 2026-12-26 20:05
@@ -88,8 +99,20 @@ NEW LAYOUT DEFECTS: 1
   text outside the screen: Prendi tutte le stelle che cadono  (screen menu; language it; 1080x2400)
 ```
 
-The program ends with 0 if all is well or only something changed, 1 if there are errors or new defects, 2 if it could not run.
-With `--strict`, a change from the reference also gives 1.
+The program ends with 0 if all is well or something only changed, 1 if there are errors or new defects, 2 if it could not run.
+
+## Try it with the example
+
+This repository is itself a small Godot game, Star Catch, with its tests and with the plugin turned on. Download it, open it in Godot and press **Test screens**, or use a terminal:
+
+```
+git clone https://github.com/davidegrazioso/godot-phone-lab
+cd godot-phone-lab
+python addons/phonelab/phonelab.py doctor
+python addons/phonelab/phonelab.py screens
+```
+
+If the terminal does not find Godot, set the `GODOT` variable to its path.
 
 ## Documentation
 
@@ -101,8 +124,7 @@ With `--strict`, a change from the reference also gives 1.
 
 ## Does it really find defects?
 
-`python selftest.py` breaks copies of the example on purpose, in ten different ways, and checks that each defect is reported and
-that the healthy game gives no false alarms. Run it after changing Phone Lab.
+`python selftest.py` breaks copies of the example and of a small 3D scene on purpose, in 13 different ways, and checks that each defect is reported and that the healthy games give no false alarms. It also presses the buttons of the panel, tries the first list of screens on a game with several scenes, and checks that this documentation says the same things in all its languages. Run it after changing Phone Lab.
 
 ## Licence
 

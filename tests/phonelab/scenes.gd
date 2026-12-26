@@ -39,4 +39,9 @@ func animation_frames(_animation: String) -> int:
 
 ## Read by the tests on the phone.
 func state() -> Dictionary:
-	return {"page": game.current_page(), "score": game.score, "time_left": game.time_left, "best": tree.root.get_node("Progress").best}
+	return {
+		"page": game.current_page(),
+		"score": game.score,
+		"time_left": game.time_left,
+		"best": tree.root.get_node("Progress").best,
+	}

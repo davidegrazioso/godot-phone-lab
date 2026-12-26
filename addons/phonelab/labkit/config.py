@@ -68,6 +68,9 @@ class Config:
         text = (self.project / 'project.godot').read_text(encoding='utf-8')
         found = re.search(r'(?m)^config/name="(.*)"', text)
         self.name = found.group(1) if found else self.project.name
+        # phones have a setting of their own, and "mobile" is the default of Godot
+        found = re.search(r'(?m)^renderer/rendering_method\.mobile="(\w+)"', text)
+        self.renderer = found.group(1) if found else 'mobile'
         if values['orientation'] == 'auto':
             found = re.search(r'(?m)^window/handheld/orientation=(\d)', text)
             # 0, 2 and 4 are the landscape values of Godot, and 0 is the default

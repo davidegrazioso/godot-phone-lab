@@ -1,10 +1,16 @@
 """Does Phone Lab find what it says it finds? Breaks a copy of the example game on purpose, in several ways, and
-checks that each defect is reported, and that the healthy copy gives no false alarms.  Run:  python selftest.py [godot]"""
-import os, shutil, subprocess, sys, tempfile
+checks that each defect is reported, that the healthy copy gives no false alarms, that the panel in the editor works, and
+that the documentation says the same in all its languages.  Run:  python selftest.py [godot]"""
+import os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path[:0] = [str(HERE / 'addons/phonelab'), str(HERE / 'tests/selftest')]
+import docs
+from labkit.config import Config
+
 SKIP = shutil.ignore_patterns('.git', '.godot', '.phonelab', '__pycache__', 'reference')
 MAIN, SCENE, IT = 'example/main.gd', 'example/main.tscn', 'example/text/it.po'
 godot = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -46,30 +52,130 @@ DEFECTS = [      # name, changes to the game, what the summary must say
 ]
 
 
+def panel(base, good):
+    """Presses the buttons of the panel in a real editor, without its window and with its own settings."""
+    game = base / 'panel'
+    shutil.copytree(good, game, ignore=shutil.ignore_patterns('.phonelab'))
+    driver = game / 'addons/driver'
+    driver.mkdir()
+    shutil.copy(HERE / 'tests/selftest/panel_driver.gd', driver)
+    (driver / 'plugin.cfg').write_text('[plugin]\nname="driver"\ndescription=""\nauthor=""\nversion="1"\nscript="panel_driver.gd"\n', encoding='utf-8')
+    change(game, 'project.godot', '"res://addons/phonelab/plugin.cfg"', '"res://addons/phonelab/plugin.cfg", "res://addons/driver/plugin.cfg"')
+    config = game / 'phonelab.toml'
+    config.write_text(config.read_text(encoding='utf-8').replace('["en", "it"]', '["en"]'), encoding='utf-8')
+    for command in (['screens'], ['accept', 'pictures', 'work']):
+        lab(game, *command)
+    change(game, SCENE, 'Color(0.18, 0.22, 0.42, 1)', 'Color(0.42, 0.22, 0.18, 1)')
+    home = base / 'home'
+    home.mkdir()
+    # on Windows the program with _console in its name is the one that writes its messages
+    program = Config(game, godot).godot()
+    r = subprocess.run([program, '--headless', '--editor', '--path', str(game)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=170,
+        env=dict(os.environ, PYTHONIOENCODING='utf-8', APPDATA=str(home), XDG_CONFIG_HOME=str(home), XDG_DATA_HOME=str(home), HOME=str(home)))
+    return r.stdout + r.stderr
+
+
+WORLD = 'example/world.gd'
+DEFECTS_3D = [
+    ('a lamp without its shadows', [(WORLD, 'shadow_enabled = true', 'shadow_enabled = false')], 'picture 1080x2400_en_world.png'),
+    ('many more objects', [(WORLD, 'BOXES := 5', 'BOXES := 200')], 'MORE GRAPHICS WORK'),
+    ('a text outside the screen', [(WORLD, 'Vector2(40, 40)', 'Vector2(-60, 40)')], 'text outside the screen: Level 1'),
+]
+
+
+def in_3d(game):
+    """Turns a copy of the example into a game in 3D."""
+    shutil.copy(HERE / 'tests/selftest/world.gd', game / WORLD)
+    (game / 'example/world.tscn').write_text('[gd_scene format=3]\n\n[ext_resource type="Script" path="res://example/world.gd" id="1"]\n\n'
+        '[node name="World" type="Node3D"]\nscript = ExtResource("1")\n', encoding='utf-8')
+    (game / 'tests/phonelab/scenes.gd').write_text('extends "res://addons/phonelab/scenes.gd"\n\n\nfunc main_scene() -> String:\n\treturn "res://example/world.tscn"\n\n\n'
+        'func screens() -> Array:\n\treturn ["world"]\n\n\nfunc prepare(_screen: String) -> void:\n\tgame.turn(0.5)\n', encoding='utf-8')
+    config = game / 'phonelab.toml'
+    config.write_text(config.read_text(encoding='utf-8').replace('["en", "it"]', '["en"]'), encoding='utf-8')
+
+
+FULL = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\n'
+SEVERAL_SCENES = {      # a game whose screens are scenes and hidden pages, to try the first list that init writes
+    'project.godot': 'config_version=5\n\n[application]\n\nconfig/name="Several"\nrun/main_scene="res://main.tscn"\n\n'
+        '[internationalization]\n\nlocale/translations=PackedStringArray("res://de.po", "res://en.po")\n',
+    'en.po': 'msgid ""\nmsgstr ""\n"Language: en\\n"\n\nmsgid "SHOP"\nmsgstr "Shop"\n',
+    'de.po': 'msgid ""\nmsgstr ""\n"Language: de\\n"\n\nmsgid "SHOP"\nmsgstr "Laden"\n',
+    'main.gd': 'extends Control\n\n\nfunc _on_play() -> void:\n\tget_tree().change_scene_to_file("res://level.tscn")\n',
+    'main.tscn': '[gd_scene format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n[ext_resource type="PackedScene" path="res://coin.tscn" id="2"]\n\n'
+        '[node name="Main" type="Control"]\n' + FULL + 'script = ExtResource("1")\n\n'
+        '[node name="Back" type="ColorRect" parent="."]\n' + FULL + '\n'
+        '[node name="Menu" type="Control" parent="."]\n' + FULL + '\n[node name="Play" type="Button" parent="Menu"]\nposition = Vector2(20, 20)\ntext = "Play"\n\n'
+        '[node name="GameOver" type="Control" parent="."]\nvisible = false\n' + FULL + '\n[node name="Text" type="Label" parent="GameOver"]\nposition = Vector2(20, 20)\ntext = "Game over"\n\n'
+        '[node name="Hint" type="Label" parent="."]\nvisible = false\ntext = "not a page"\n\n'
+        '[node name="Coin" parent="." instance=ExtResource("2")]\n',
+    'shop.tscn': '[gd_scene format=3]\n\n[node name="Shop" type="Control"]\n' + FULL + '\n[node name="Title" type="Label" parent="."]\nposition = Vector2(20, 20)\ntext = "SHOP"\n',
+    'coin.tscn': '[gd_scene format=3]\n\n[node name="Coin" type="Node2D"]\n',
+    'level.tscn': '[gd_scene format=3]\n\n[node name="Level" type="Node2D"]\n\n[node name="Lives" type="Label" parent="."]\nposition = Vector2(20, 20)\ntext = "3 lives"\n',
+}
+
+
+def first_list(base):
+    game = base / 'several'
+    game.mkdir()
+    for name, text in SEVERAL_SCENES.items():
+        (game / name).write_text(text, encoding='utf-8')
+    shutil.copytree(HERE / 'addons', game / 'addons', ignore=SKIP)
+    _, said = lab(game, 'init')
+    code, out = lab(game, 'screens')
+    return said, code, out, sorted(p.name for p in (game / '.phonelab/screens/pictures').glob('*.png'))
+
+
 def main():
+    print('The documentation:')
+    found = docs.problems()
+    expect('the same in %d languages' % len(docs.LANGUAGES), not found, '\n'.join(found))
+    expect('the licence is also in the add-on', (HERE / 'LICENSE').read_text(encoding='utf-8') == (HERE / 'addons/phonelab/LICENSE').read_text(encoding='utf-8'), '')
     base = Path(tempfile.mkdtemp(prefix='phonelab-selftest-'))
     try:
         good = base / 'good'
         shutil.copytree(HERE, good, ignore=SKIP)
         # one format is enough here, and it makes the test quick
         (good / 'phonelab.toml').write_text('languages = ["en", "it"]\n[[format]]\nname = "1080x2400"\nwidth = 1080\nheight = 2400\n[desktop]\njobs = 2\n', encoding='utf-8')
-        print('The healthy game:')
-        lab(good, 'screens')
-        lab(good, 'accept', 'pictures', 'work')
-        code, out = lab(good, 'screens', '--strict')
-        expect('no false alarms', code == 0 and 'ALL OK' in out, out)
-        shutil.copytree(good, base / 'same')
-        print('Broken on purpose:')
-        def broken(i):
-            bad = base / ('bad%d' % i)
-            shutil.copytree(good, bad, ignore=shutil.ignore_patterns('.phonelab'))
-            for c in DEFECTS[i][1]:
+        world = base / 'world'
+        shutil.copytree(good, world)
+        in_3d(world)
+
+        def healthy(game):
+            lab(game, 'screens')
+            lab(game, 'accept', 'pictures', 'work')
+            return lab(game, 'screens', '--strict')
+
+        def broken(source, i, changes):
+            bad = base / ('%s_bad%d' % (source.name, i))
+            shutil.copytree(source, bad, ignore=shutil.ignore_patterns('.phonelab'))
+            for c in changes:
                 change(bad, *c)
             return lab(bad, 'screens', '--strict')
-        with ThreadPoolExecutor(3) as pool:
-            for (name, _, wanted), (code, out) in zip(DEFECTS, pool.map(broken, range(len(DEFECTS)))):
-                expect(name, code == 1 and wanted in out, out)
-        print('Smoothness:')
+
+        with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 3)) as pool:
+            print('The healthy games:')
+            for name, (code, out) in zip(('in 2D', 'in 3D'), pool.map(healthy, (good, world))):
+                expect('no false alarms ' + name, code == 0 and 'ALL OK' in out, out)
+            shutil.copytree(good, base / 'same')
+            editor = pool.submit(panel, base, good)
+            several = pool.submit(first_list, base)
+            for title, source, defects in (('Broken on purpose:', good, DEFECTS), ('Broken on purpose, in 3D:', world, DEFECTS_3D)):
+                print(title)
+                runs = [pool.submit(broken, source, i, d[1]) for i, d in enumerate(defects)]
+                for (name, _, wanted), run in zip(defects, runs):
+                    code, out = run.result()
+                    expect(name, code == 1 and wanted in out, out)
+            print('The first list of screens:')
+            said, code, out, pictures = several.result()
+            expect('finds scenes and hidden pages, and nothing else', 'Screens found: 4 (main, game_over, level, shop)' in said, said)
+            expect('finds the languages', 'Languages found: en, de' in said, said)
+            expect('works as it is', code == 0 and len(pictures) == 4 * 4 * 2, out)
+            print('The panel in the editor:')
+            out = editor.result()
+            for line in re.findall(r'^PANEL (?:ok|FAILED) .+', out, re.M):
+                expect(line.split(' ', 2)[2].strip(), line.startswith('PANEL ok'), out)
+            expect('all the buttons were tried', 'PANEL END' in out and 'SCRIPT ERROR' not in out, out)
+        print('Smoothness:')      # alone, because it measures time
         code, out = lab(good, 'frames', '--against', '../same')
         expect('the same game is not slower than itself', code == 0, out)
         slow = base / 'slow'

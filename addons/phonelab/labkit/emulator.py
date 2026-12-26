@@ -41,7 +41,7 @@ class Emulator:
     def start(self):
         if self.already_on():
             print('The simulated phone is already on.', flush=True)
-            return
+            return self.no_warnings()
         phones, wanted = self.phones(), self.config.phone['avd']
         if not phones:
             raise Stop('there are no simulated phones: create one with the Device Manager of Android Studio')
@@ -60,11 +60,18 @@ class Emulator:
         for _ in range(120):
             time.sleep(2)
             if self.ready():
-                return self.calm_down()
+                self.no_warnings()
+                self.calm_down()
+                return self.no_warnings()
             if self.process.poll() is not None:
                 break
         self.stop()
         raise Stop('the simulated phone does not start: see %s' % log)
+
+    def no_warnings(self):
+        """Android's own programs, such as Bluetooth, sometimes fail in a simulated phone, and the warning would cover the game.
+        If the game fails, the tests find it in the log all the same."""
+        self.shell('settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
 
     def calm_down(self, seconds=150, times=3):
         """Just started, Android is busy for a couple of minutes and loses touches: wait until it is quiet."""

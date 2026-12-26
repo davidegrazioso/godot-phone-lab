@@ -1,18 +1,25 @@
 extends RefCounted
-## Finds layout defects on the screen shown now, from the position of its nodes and not from the picture:
-## texts and buttons outside the screen, texts that leave their box, cut texts, overlaps, missing characters.
+## Finds layout defects on the screen shown now, from the position of its nodes and not from the
+## picture: texts and buttons outside the screen, texts that leave their box, cut texts, overlaps,
+## missing characters.
 
-const FAINT := 0.1       # nodes more transparent than this do not count
+const FAINT := 0.1  # nodes more transparent than this do not count
 
 
 ## Returns a list of [kind, what].
 static func check(root: Node, area: Rect2, extra_texts: Array = []) -> Array:
 	var items: Array = []
-	_collect(root, area, area, 1.0, items)
+	_collect(root, area, 1.0, items)
 	for text in extra_texts:
-		items.append({"type": "text", "node": null, "text": str(text["text"]), "rect": text["rect"], "clip": area, "scrolls": false})
+		items.append({
+			"type": "text",
+			"node": null,
+			"text": str(text["text"]),
+			"rect": text["rect"],
+			"scrolls": false,
+		})
 	var found: Array = []
-	var texts: Array = []      # texts and buttons that nothing drawn later has covered
+	var texts: Array = []  # texts and buttons that nothing drawn later has covered
 	var buttons: Array = []
 	var boxes: Array = []
 	for item in items:
@@ -42,21 +49,19 @@ static func check(root: Node, area: Rect2, extra_texts: Array = []) -> Array:
 		if box != null and not box.grow(2.0).encloses(rect):
 			found.append(["text leaves its box", _short(item["text"])])
 	for i in texts.size():
-		for j in range(i + 1, texts.size()):
-			if texts[i]["text"] != texts[j]["text"] and _overlap(texts[i]["rect"], texts[j]["rect"], 0.12):
-				found.append(["texts overlap", "%s <> %s" % [_short(texts[i]["text"]), _short(texts[j]["text"])]])
+		for other in texts.slice(i + 1):
+			if (texts[i]["text"] != other["text"]
+					and _overlap(texts[i]["rect"], other["rect"], 0.12)):
+				found.append(["texts overlap", _pair(texts[i], other)])
 		for button in buttons:
-			var node = texts[i]["node"]
-			if node != null and (node == button["node"] or button["node"].is_ancestor_of(node) or node.is_ancestor_of(button["node"])):
-				continue
-			if _overlap(texts[i]["rect"], button["rect"], 0.1):
-				found.append(["text and button overlap", "%s <> %s" % [_short(texts[i]["text"]), button["text"]]])
+			if (not _same_family(texts[i]["node"], button["node"])
+					and _overlap(texts[i]["rect"], button["rect"], 0.1)):
+				found.append(["text and button overlap", _pair(texts[i], button)])
 	for i in buttons.size():
-		for j in range(i + 1, buttons.size()):
-			if buttons[i]["node"].is_ancestor_of(buttons[j]["node"]):
-				continue
-			if _overlap(buttons[i]["rect"], buttons[j]["rect"], 0.02):
-				found.append(["buttons overlap", "%s <> %s" % [buttons[i]["text"], buttons[j]["text"]]])
+		for other in buttons.slice(i + 1):
+			if (not buttons[i]["node"].is_ancestor_of(other["node"])
+					and _overlap(buttons[i]["rect"], other["rect"], 0.02)):
+				found.append(["buttons overlap", _pair(buttons[i], other)])
 	return found
 
 
@@ -70,21 +75,23 @@ static func check_translations(language: String) -> Array:
 			continue
 		for key in translation.get_message_list():
 			keys[key] = true
-			if locale == language or locale.get_slice("_", 0) == language.get_slice("_", 0):
+			if locale.get_slice("_", 0) == language.get_slice("_", 0):
 				mine[key] = true
-	if mine.is_empty():      # nothing to compare with: the game does not use Godot translations for it
+	if mine.is_empty():  # nothing to compare with: the game does not use Godot translations for it
 		return []
-	return keys.keys().filter(func(key): return not mine.has(key)).map(func(key): return ["missing translation", _short(str(key))])
+	var missing := keys.keys().filter(func(key): return not mine.has(key))
+	return missing.map(func(key): return ["missing translation", _short(str(key))])
 
 
 ## Every visible button and text, for the phone tests: they use it to know where to touch.
 static func controls(root: Node, area: Rect2) -> Array:
 	var items: Array = []
-	_collect(root, area, area, 1.0, items)
+	_collect(root, area, 1.0, items)
 	return items.filter(func(item): return item["type"] != "box" and item["node"] != null)
 
 
-static func _collect(node: Node, area: Rect2, clip: Rect2, alpha: float, items: Array, scrolls := false) -> void:
+static func _collect(
+		node: Node, clip: Rect2, alpha: float, items: Array, scrolls := false) -> void:
 	if node is CanvasLayer and not node.visible:
 		return
 	if node is Window and node.get_parent() != null and not node.visible:
@@ -97,12 +104,14 @@ static func _collect(node: Node, area: Rect2, clip: Rect2, alpha: float, items: 
 			return
 	if node is Control:
 		var rect: Rect2 = node.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, node.size)
-		_describe(node, rect, clip, alpha, items, scrolls)
+		var seen := rect.intersection(clip) if scrolls else rect
+		if seen.size.x >= 1.0 and seen.size.y >= 1.0:
+			_describe(node, seen, clip, alpha, items, scrolls)
 		if node.clip_contents or node is ScrollContainer:
 			clip = clip.intersection(rect)
 			scrolls = true
 	for child in _in_draw_order(node):
-		_collect(child, area, clip, alpha, items, scrolls)
+		_collect(child, clip, alpha, items, scrolls)
 
 
 ## Layers above the others come later, as on the screen.
@@ -115,56 +124,105 @@ static func _in_draw_order(node: Node) -> Array:
 	return children.filter(func(c): return not c in layers) + layers
 
 
-static func _describe(node: Control, rect: Rect2, clip: Rect2, alpha: float, items: Array, scrolls: bool) -> void:
-	var seen := rect.intersection(clip) if scrolls else rect
-	if seen.size.x < 1.0 or seen.size.y < 1.0:
-		return
-	var stops := node.mouse_filter == Control.MOUSE_FILTER_STOP
+## Adds what the node shows. seen is the part of it that is not cut away by a scroll area.
+static func _describe(node: Control, seen: Rect2, clip: Rect2, alpha: float, items: Array,
+		scrolls: bool) -> void:
 	if node is BaseButton:
-		var label: String = node.text if node is Button and node.text != "" else str(node.name)
-		var solid := false
-		if node is Button:
-			solid = _is_solid(node.get_theme_stylebox("normal")) and not node.flat
-		items.append({"type": "button", "node": node, "text": _short(node.atr(label)), "rect": seen, "clip": clip, "solid": solid and alpha > 0.9,
-			"blocks": stops, "scrolls": scrolls})
-		if node is Button and node.text != "":
-			var text: String = node.atr(node.text)
-			var font := node.get_theme_font("font")
-			var font_size := node.get_theme_font_size("font_size")
-			var problems := _missing_characters(font, text)
-			var width := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			if (node.clip_text or node.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) and node.autowrap_mode == TextServer.AUTOWRAP_OFF:
-				if width > node.size.x - node.get_theme_stylebox("normal").get_minimum_size().x + 1.0:
-					problems.append("text is cut")
-			# the text of a button cannot leave it: the button grows, or the text is cut
-			items.append({"type": "text", "node": node, "text": text, "rect": seen.grow(-minf(seen.size.x, seen.size.y) * 0.2), "clip": clip,
-				"scrolls": scrolls, "problems": problems})
-	elif node is Label and node.text.strip_edges() != "":
-		var text: String = node.atr(node.text)
-		var settings: LabelSettings = node.label_settings
-		var font: Font = settings.font if settings != null and settings.font != null else node.get_theme_font("font")
-		var problems := _missing_characters(font, text)
-		var bounds := _label_bounds(node)
-		if node.get_visible_line_count() < node.get_line_count():
-			problems.append("text is cut")
-		elif node.autowrap_mode == TextServer.AUTOWRAP_OFF and (node.clip_text or node.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
-			var font_size: int = settings.font_size if settings != null else node.get_theme_font_size("font_size")
-			if font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > node.size.x + 1.0:
-				problems.append("text is cut")
-		var place: Rect2 = node.get_global_transform_with_canvas() * bounds
-		items.append({"type": "text", "node": node, "text": text, "rect": place.intersection(clip) if scrolls else place, "clip": clip, "scrolls": scrolls, "problems": problems})
-	elif node is RichTextLabel and node.get_parsed_text().strip_edges() != "":
+		_describe_button(node, seen, alpha, items, scrolls)
+	elif node is Label:
+		if node.text.strip_edges() != "":
+			var place: Rect2 = node.get_global_transform_with_canvas() * _label_bounds(node)
+			if scrolls:
+				place = place.intersection(clip)
+			items.append(_text(node, node.atr(node.text), place, scrolls, _label_problems(node)))
+	elif node is RichTextLabel:
 		var text: String = node.get_parsed_text()
-		var problems := _missing_characters(node.get_theme_font("normal_font"), text)
-		if not node.scroll_active and not node.fit_content and node.get_content_height() > node.size.y + 1.0:
-			problems.append("text is cut")
-		items.append({"type": "text", "node": node, "text": text, "rect": seen, "clip": clip, "scrolls": scrolls, "problems": problems})
+		if text.strip_edges() != "":
+			var problems := _missing_characters(node.get_theme_font("normal_font"), text)
+			if (not node.scroll_active and not node.fit_content
+					and node.get_content_height() > node.size.y + 1.0):
+				problems.append("text is cut")
+			items.append(_text(node, text, seen, scrolls, problems))
 	elif node is ColorRect:
-		items.append({"type": "box", "node": node, "rect": seen, "solid": node.color.a * alpha > 0.9, "blocks": stops})
+		items.append(_box(node, seen, node.color.a * alpha > 0.9))
 	elif node is Panel or node is PanelContainer:
-		items.append({"type": "box", "node": node, "rect": seen, "solid": alpha > 0.9 and _is_solid(node.get_theme_stylebox("panel")), "blocks": stops})
+		items.append(_box(node, seen, alpha > 0.9 and _is_solid(node.get_theme_stylebox("panel"))))
 	elif node is NinePatchRect:
-		items.append({"type": "box", "node": node, "rect": seen, "solid": alpha > 0.9, "blocks": stops})
+		items.append(_box(node, seen, alpha > 0.9))
+
+
+static func _describe_button(node: BaseButton, seen: Rect2, alpha: float, items: Array,
+		scrolls: bool) -> void:
+	var item := _box(node, seen, false)
+	item["type"] = "button"
+	item["text"] = _short(str(node.name))
+	item["scrolls"] = scrolls
+	items.append(item)
+	if not node is Button:
+		return
+	var style: StyleBox = node.get_theme_stylebox("normal")
+	item["solid"] = alpha > 0.9 and not node.flat and _is_solid(style)
+	if node.text == "":
+		return
+	var text: String = node.atr(node.text)
+	item["text"] = _short(text)
+	var font: Font = node.get_theme_font("font")
+	var problems := _missing_characters(font, text)
+	var room: float = node.size.x - style.get_minimum_size().x
+	if _shortens(node) and _width(font, text, node.get_theme_font_size("font_size")) > room + 1.0:
+		problems.append("text is cut")
+	# the text of a button cannot leave it: the button grows, or the text is cut
+	var middle := seen.grow(-minf(seen.size.x, seen.size.y) * 0.2)
+	items.append(_text(node, text, middle, scrolls, problems))
+
+
+static func _label_problems(label: Label) -> Array:
+	var text := label.atr(label.text)
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var settings := label.label_settings
+	if settings != null:
+		font_size = settings.font_size
+		if settings.font != null:
+			font = settings.font
+	var problems := _missing_characters(font, text)
+	if (label.get_visible_line_count() < label.get_line_count()
+			or (_shortens(label) and _width(font, text, font_size) > label.size.x + 1.0)):
+		problems.append("text is cut")
+	return problems
+
+
+static func _text(node: Control, text: String, rect: Rect2, scrolls: bool,
+		problems: Array) -> Dictionary:
+	return {
+		"type": "text",
+		"node": node,
+		"text": text,
+		"rect": rect,
+		"scrolls": scrolls,
+		"problems": problems,
+	}
+
+
+static func _box(node: Control, rect: Rect2, solid: bool) -> Dictionary:
+	return {
+		"type": "box",
+		"node": node,
+		"rect": rect,
+		"solid": solid,
+		"blocks": node.mouse_filter == Control.MOUSE_FILTER_STOP,
+	}
+
+
+## For a Label or a Button: does it shorten a text that does not fit on one line?
+static func _shortens(node: Control) -> bool:
+	if node.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		return false
+	return node.clip_text or node.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING
+
+
+static func _width(font: Font, text: String, font_size: int) -> float:
+	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
 static func _label_bounds(label: Label) -> Rect2:
@@ -186,7 +244,9 @@ static func _missing_characters(font: Font, text: String) -> Array:
 
 
 static func _is_solid(style: StyleBox) -> bool:
-	return (style is StyleBoxFlat and style.draw_center and style.bg_color.a > 0.9) or style is StyleBoxTexture
+	if style is StyleBoxFlat:
+		return style.draw_center and style.bg_color.a > 0.9
+	return style is StyleBoxTexture
 
 
 ## The smallest box, among those already drawn, with the middle of the text inside.
@@ -205,7 +265,18 @@ static func _covers(cover: Rect2, rect: Rect2) -> bool:
 
 static func _overlap(a: Rect2, b: Rect2, part: float) -> bool:
 	var both := a.intersection(b)
-	return both.size.x > 3.0 and both.size.y > 3.0 and both.get_area() > part * minf(a.get_area(), b.get_area())
+	if both.size.x <= 3.0 or both.size.y <= 3.0:
+		return false
+	return both.get_area() > part * minf(a.get_area(), b.get_area())
+
+
+static func _same_family(text: Node, button: Node) -> bool:
+	return text != null and (text == button or button.is_ancestor_of(text)
+			or text.is_ancestor_of(button))
+
+
+static func _pair(a: Dictionary, b: Dictionary) -> String:
+	return "%s <> %s" % [_short(a["text"]), _short(b["text"])]
 
 
 static func _short(text: String) -> String:

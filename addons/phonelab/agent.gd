@@ -1,6 +1,7 @@
 extends Node
-## Runs inside the TEST COPY of the game on the simulated phone, where phonelab.py adds it. It is never added to
-## your project. It reads orders from a file and answers in another one; touches are real, and come from Android.
+## Runs inside the TEST COPY of the game on the simulated phone, where phonelab.py adds it. It is
+## never added to your project. It reads orders from a file and answers in another one; touches are
+## real, and come from Android.
 
 const Layout := preload("res://addons/phonelab/layout.gd")
 const ORDER := "user://phonelab_order.json"
@@ -48,8 +49,10 @@ func _obey(order: Dictionary) -> void:
 				await scenes.prepare(order["name"])
 				for i in maxi(2, scenes.settle_frames(order["name"])):
 					await get_tree().process_frame
-				answer["defects"] = Layout.check(get_tree().root, get_tree().root.get_visible_rect(), scenes.extra_texts()).filter(
-					func(d): return not scenes.ignore(order["name"], d[0], d[1]))
+				var window := get_tree().root
+				var found := Layout.check(window, window.get_visible_rect(), scenes.extra_texts())
+				answer["defects"] = found.filter(
+						func(d): return not scenes.ignore(order["name"], d[0], d[1]))
 			else:
 				await scenes.play(order["name"])
 				answer["frames"] = scenes.animation_frames(order["name"])
@@ -77,7 +80,21 @@ func _state() -> Dictionary:
 	for item in Layout.controls(window, window.get_visible_rect()):
 		var rect: Rect2 = to_pixels * item["rect"]
 		var middle := rect.get_center()
-		controls.append({"type": item["type"], "name": str(item["node"].name), "path": str(item["node"].get_path()), "text": item["text"],
-			"x": middle.x, "y": middle.y, "width": rect.size.x, "height": rect.size.y,
-			"disabled": item["node"] is BaseButton and item["node"].disabled})
-	return {"width": window.size.x, "height": window.size.y, "controls": controls, "game": scenes.state()}
+		var node: Control = item["node"]
+		controls.append({
+			"type": item["type"],
+			"name": str(node.name),
+			"path": str(node.get_path()),
+			"text": item["text"],
+			"x": middle.x,
+			"y": middle.y,
+			"width": rect.size.x,
+			"height": rect.size.y,
+			"disabled": node is BaseButton and node.disabled,
+		})
+	return {
+		"width": window.size.x,
+		"height": window.size.y,
+		"controls": controls,
+		"game": scenes.state(),
+	}

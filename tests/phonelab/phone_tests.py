@@ -7,11 +7,12 @@ def test_play(phone):
     phone.show('menu')
     phone.tap('PlayButton')
     phone.wait_for('the round starts', lambda game: game['page'] == 'game')
-    for _ in range(40):
+    for turn in range(40):
         star = phone.find('Star*')
         if star:
-            # the star keeps falling while the touch travels to the phone: aim a little lower
-            phone.tap_at(star['x'], star['y'] + star['height'], wait=0)
+            # the star keeps falling while the touch travels to the phone: aim lower, once by half a star and once by a whole one,
+            # because on a slow computer the touch takes longer
+            phone.tap_at(star['x'], star['y'] + star['height'] * (.5, 1)[turn % 2], wait=0)
         if phone.game()['score'] > 0:
             break
     phone.check('touching a star scores', phone.game()['score'] > 0)

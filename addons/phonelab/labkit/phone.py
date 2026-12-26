@@ -392,4 +392,7 @@ def run(config, report, folder, only, against, reuse, leave_on):
 def errors_in(log, package):
     p = re.escape(package)
     bad = re.compile(r'SCRIPT ERROR|USER ERROR|Process: %s\b|ANR in %s\b|Fatal signal.*godot|>>> %s ' % (p, p, p))
-    return [line for line in log.splitlines() if bad.search(line) or (re.match(r'E/godot', line) and not re.search(r'WARNING|at: push_warning', line))]
+    # When the Home button is pressed, Android takes the screen away while a frame is on its way. The game goes on, and
+    # if it did not, the tests would see it: it stays black or does not answer.
+    harmless = re.compile(r'WARNING|at: push_warning|VK_ERROR_SURFACE_LOST_KHR|at: command_queue_execute_and_present')
+    return [line for line in log.splitlines() if bad.search(line) or (re.match(r'E/godot', line) and not harmless.search(line))]

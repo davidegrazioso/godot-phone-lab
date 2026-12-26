@@ -1,5 +1,5 @@
 """The tests that run on the PC: layout, pictures, graphics work and time for each frame."""
-import fnmatch, json, os, re, shutil, statistics, subprocess, time
+import json, os, re, shutil, statistics, subprocess, sys, time
 from pathlib import Path
 from . import copies, images
 from .config import WINDOWS, Stop
@@ -87,17 +87,18 @@ def run_all(jobs, together, timeout, report):
                 report.check('[%s] did not finish in %d seconds' % (job.name, timeout), False)
             running.remove(job)
             done[job.name] = job.finish(report)
-            print('  %d of %d' % (len(done), len(jobs)), end='\r', flush=True)
+            print('  %d of %d' % (len(done), len(jobs)), end='\r' if sys.stdout.isatty() else '\n', flush=True)
     return done
 
 
-def screens(config, report, folder, only):
+def screens(config, report, folder, only, skip_import=False):
     """Every screen, in every format and language: positions first (no window), then pictures and graphics work."""
     config.need_scenes()
     pictures = folder / 'pictures'
     pictures.mkdir(parents=True, exist_ok=True)
-    print('Importing the project...', flush=True)
-    import_project(config, config.project)
+    if not skip_import:
+        print('Importing the project...', flush=True)
+        import_project(config, config.project)
     d, jobs = config.desktop, []
     common = {'only': only, 'out': pictures.as_posix(), 'picture_scale': d['picture_scale'], 'what': 'screens'}
     for f in config.formats:
@@ -106,7 +107,7 @@ def screens(config, report, folder, only):
             jobs.append(Job(config, folder, 'layout_%s_%s' % (f['name'], language), ['--headless', '--fixed-fps', '60'], config.project,
                 languages=[language], pictures=False, **size, **common))
             jobs.append(Job(config, folder, 'pictures_%s_%s' % (f['name'], language),
-                ['--fixed-fps', '60', '--disable-vsync', '--audio-driver', 'Dummy', '--resolution', '240x135', '--position', '40,60'], config.project,
+                ['--rendering-method', config.renderer, '--fixed-fps', '60', '--disable-vsync', '--audio-driver', 'Dummy', '--resolution', '240x135', '--position', '40,60'], config.project,
                 languages=[language], pictures=True, **size, **common))
     together = d['jobs'] or max(2, min(8, (os.cpu_count() or 4) - 2))
     print('Checking the screens: %d runs of the game, %d at a time...' % (len(jobs), together), flush=True)
@@ -153,7 +154,7 @@ def compare_work(config, report, work):
 
 
 # ---------------------------------------------------------------- time for each frame
-def frames(config, report, folder, only, against):
+def frames(config, report, folder, only, against, skip_import=False):
     """This version and an older one, in turns on this same PC: the milliseconds alone say nothing, the comparison does."""
     config.need_scenes()
     against = against or config.frames['against']
@@ -162,7 +163,7 @@ def frames(config, report, folder, only, against):
     old_folder = config.results / 'copies' / 'old'
     print('Preparing the older version (%s)...' % against, flush=True)
     copies.old_version(config, against, old_folder)
-    for project in (config.project, old_folder):
+    for project in [old_folder] if skip_import else [config.project, old_folder]:
         import_project(config, project)
     best, options = {'now': {}, 'old': {}}, ['--headless', '--fixed-fps', '60']
     f = config.formats[0]

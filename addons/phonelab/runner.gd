@@ -1,12 +1,27 @@
 extends SceneTree
-## Runs on the PC, started by phonelab.py: opens the screens of the game one by one, or plays its animations,
-## and writes what it finds in a JSON file. The job to do is in the file named by PHONELAB_JOB.
+## Runs on the PC, started by phonelab.py: opens the screens of the game one by one, or plays its
+## animations, and writes what it finds in a JSON file.
+## The job to do is in the file named by PHONELAB_JOB.
 
 const Layout := preload("res://addons/phonelab/layout.gd")
 const WORK_FRAMES := 12      # frames over which the work of a screen is measured
 
 var job: Dictionary
 var scenes: RefCounted
+## The engine gives these settings of the project only to the window of the game, not to the other
+## viewports. Without them there are no shadows of lamps, and pixel art is blurred.
+const LIKE_THE_WINDOW: Array[StringName] = [
+	&"msaa_2d", &"msaa_3d", &"screen_space_aa", &"use_taa", &"use_debanding", &"use_hdr_2d",
+	&"use_occlusion_culling", &"mesh_lod_threshold", &"scaling_3d_mode", &"scaling_3d_scale",
+	&"fsr_sharpness", &"texture_mipmap_bias", &"anisotropic_filtering_level",
+	&"canvas_item_default_texture_filter", &"canvas_item_default_texture_repeat",
+	&"snap_2d_transforms_to_pixel", &"snap_2d_vertices_to_pixel", &"gui_snap_controls_to_pixels",
+	&"sdf_oversize", &"sdf_scale", &"positional_shadow_atlas_size",
+	&"positional_shadow_atlas_16_bits", &"positional_shadow_atlas_quad_0",
+	&"positional_shadow_atlas_quad_1", &"positional_shadow_atlas_quad_2",
+	&"positional_shadow_atlas_quad_3",
+]
+
 var view: SubViewport        # the game runs in here, at the size of the phone, whatever the monitor
 var result := {"defects": [], "pictures": [], "work": {}, "frames": {}, "done": false}
 var redraws := 0
@@ -35,6 +50,8 @@ func _run() -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.gui_embed_subwindows = true
 	view.size_2d_override_stretch = true
+	for property in LIKE_THE_WINDOW:
+		view.set(property, root.get(property))
 	var sizes := phone_sizes(Vector2(job["width"], job["height"]))
 	view.size = Vector2i(sizes[0].round())
 	view.size_2d_override = Vector2i(sizes[1].round())
@@ -50,16 +67,17 @@ func _run() -> void:
 	quit(0)
 
 
-## The real size of the picture and the size the game sees, with the stretch settings of the project.
+## The real size of the picture and the size the game sees, with the project's stretch settings.
 ## The same sums the engine does for its window.
 static func phone_sizes(screen: Vector2) -> Array:
-	var get_setting := func(name: String, default: Variant) -> Variant: return ProjectSettings.get_setting("display/window/" + name, default)
-	var factor: float = get_setting.call("stretch/scale", 1.0)
-	var mode: String = get_setting.call("stretch/mode", "disabled")
+	var factor: float = _window_setting("stretch/scale", 1.0)
+	var mode: String = _window_setting("stretch/mode", "disabled")
 	if mode == "disabled":
 		return [screen, screen / factor]
-	var base := Vector2(get_setting.call("size/viewport_width", 1152), get_setting.call("size/viewport_height", 648))
-	var aspect: String = get_setting.call("stretch/aspect", "keep")
+	var base := Vector2(
+			_window_setting("size/viewport_width", 1152),
+			_window_setting("size/viewport_height", 648))
+	var aspect: String = _window_setting("stretch/aspect", "keep")
 	var seen := base
 	var used := screen
 	if aspect != "ignore":
@@ -74,6 +92,10 @@ static func phone_sizes(screen: Vector2) -> Array:
 			else:
 				used.y = screen.x / base.aspect()
 	return [seen if mode == "viewport" else used, seen / factor]
+
+
+static func _window_setting(setting: String, default: Variant) -> Variant:
+	return ProjectSettings.get_setting("display/window/" + setting, default)
 
 
 func _start_game() -> void:
@@ -111,16 +133,25 @@ func _screens() -> void:
 
 
 func _defect(screen: String, language: String, defect: Array) -> void:
-	result["defects"].append({"screen": screen, "language": language, "kind": defect[0], "what": defect[1]})
+	result["defects"].append({
+		"screen": screen,
+		"language": language,
+		"kind": defect[0],
+		"what": defect[1],
+	})
 
 
 func _picture(screen: String, language: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
+	if view.use_hdr_2d:
+		image.convert(Image.FORMAT_RGBA8)
+		image.linear_to_srgb()
 	image.convert(Image.FORMAT_RGB8)
 	var scale: float = job["picture_scale"]
 	if scale != 1.0:
-		image.resize(roundi(image.get_width() * scale), roundi(image.get_height() * scale), Image.INTERPOLATE_BILINEAR)
+		var size := Vector2i((Vector2(image.get_size()) * scale).round())
+		image.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
 	var name := "%s_%s_%s.png" % [job["format"], language, screen]
 	image.save_png(str(job["out"]).path_join(name))
 	result["pictures"].append(name)
@@ -131,12 +162,19 @@ func _picture(screen: String, language: String) -> void:
 	var shapes := 0
 	for i in WORK_FRAMES:
 		await RenderingServer.frame_post_draw
-		var id := view.get_viewport_rid()
-		draws = maxi(draws, RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
-			+ RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
-		shapes = maxi(shapes, RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
-			+ RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
-	result["work"]["%s|%s|%s" % [job["format"], language, screen]] = [draws, shapes, roundi(float(redraws) / WORK_FRAMES)]
+		draws = maxi(draws, _sent(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		shapes = maxi(shapes, _sent(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
+	var key := "%s|%s|%s" % [job["format"], language, screen]
+	result["work"][key] = [draws, shapes, roundi(float(redraws) / WORK_FRAMES)]
+
+
+## What was sent to the graphics card in the last frame, in 2D and in 3D.
+func _sent(what: RenderingServer.ViewportRenderInfo) -> int:
+	var id := view.get_viewport_rid()
+	var flat := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS
+	var solid := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
+	return (RenderingServer.viewport_get_render_info(id, flat, what)
+			+ RenderingServer.viewport_get_render_info(id, solid, what))
 
 
 ## Counts every node that draws itself again, even when the picture stays the same.

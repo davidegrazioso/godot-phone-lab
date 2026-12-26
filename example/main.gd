@@ -1,6 +1,6 @@
 extends Control
-## Star Catch: touch the falling stars before the time runs out. It is small on purpose: it is here to
-## show how a game is tested with Godot Phone Lab (see tests/phonelab).
+## Star Catch: touch the falling stars before the time runs out. It is small on purpose: it is here
+## to show how a game is tested with Godot Phone Lab (see tests/phonelab).
 
 const Star := preload("res://example/star.gd")
 const ROUND_SECONDS := 20.0
@@ -23,16 +23,16 @@ func _ready() -> void:
 
 
 func show_page(page: String) -> void:
-	for name in pages:
-		pages[name].visible = name == page
+	for one in pages:
+		pages[one].visible = one == page
 	set_process(page == "game")
 	refresh()
 
 
 func current_page() -> String:
-	for name in pages:
-		if pages[name].visible:
-			return name
+	for one in pages:
+		if pages[one].visible:
+			return one
 	return ""
 
 
