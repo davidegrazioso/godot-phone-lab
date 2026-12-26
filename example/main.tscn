@@ -1,0 +1,146 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://example/main.gd" id="1"]
+
+[sub_resource type="Theme" id="theme"]
+default_font_size = 40
+
+[sub_resource type="StyleBoxFlat" id="card"]
+bg_color = Color(0.18, 0.22, 0.42, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+content_margin_left = 48.0
+content_margin_top = 48.0
+content_margin_right = 48.0
+content_margin_bottom = 48.0
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = SubResource("theme")
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.105, 0.137, 0.282, 1)
+
+[node name="Menu" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="List" type="VBoxContainer" parent="Menu"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Title" type="Label" parent="Menu/List"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 88
+text = "TITLE"
+horizontal_alignment = 1
+
+[node name="Best" type="Label" parent="Menu/List"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="Menu/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 110)
+layout_mode = 2
+text = "PLAY"
+
+[node name="LanguageButton" type="Button" parent="Menu/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 110)
+layout_mode = 2
+text = "LANGUAGE"
+
+[node name="Game" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Bar" type="MarginContainer" parent="Game"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 80
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 16
+
+[node name="Row" type="HBoxContainer" parent="Game/Bar"]
+layout_mode = 2
+
+[node name="Score" type="Label" parent="Game/Bar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Time" type="Label" parent="Game/Bar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Field" type="Control" parent="Game"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Results" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="Results"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("card")
+
+[node name="List" type="VBoxContainer" parent="Results/Card"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Heading" type="Label" parent="Results/Card/List"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "TIME_UP"
+horizontal_alignment = 1
+
+[node name="FinalScore" type="Label" parent="Results/Card/List"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="NewBest" type="Label" parent="Results/Card/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.827, 0.302, 1)
+text = "NEW_BEST"
+horizontal_alignment = 1
+
+[node name="AgainButton" type="Button" parent="Results/Card/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 110)
+layout_mode = 2
+text = "AGAIN"
+
+[node name="MenuButton" type="Button" parent="Results/Card/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 110)
+layout_mode = 2
+text = "MENU"

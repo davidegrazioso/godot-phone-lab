@@ -1,0 +1,79 @@
+# Settings
+
+`phonelab.toml` is in the folder of the game and goes in git. `phonelab.local.toml`, next to it, is for what depends on your
+computer: it has the same settings, wins over the first, and should stay out of git. Everything is optional.
+
+```toml
+languages = ["en"]                          # the first is the one used on the phone
+scenes = "tests/phonelab/scenes.gd"         # the list of screens
+reference = "tests/phonelab/reference"      # pictures and numbers to compare with: put it in git
+results = ".phonelab"                       # what the tests write: keep it out of git
+orientation = "auto"                        # or "portrait", "landscape"; auto reads the project settings
+godot = ""                                  # the Godot program; also the GODOT variable, or --godot
+
+# The formats of phone. Without any [[format]] there are four: 1080x2400, 1080x2340, 1080x2220 and 720x1600.
+[[format]]
+name = "1080x2400"
+width = 1080
+height = 2400
+density = 420
+
+[desktop]
+jobs = 0                    # how many copies of the game at a time; 0 decides by itself
+timeout = 240               # seconds
+picture_scale = 0.5         # the pictures are kept at half size
+color_tolerance = 14        # differences in colour up to this (0-255) do not count
+changed_part = 0.0001       # how much of the picture has to change
+work_growth = 1.25          # graphics work: 1.25 reports an increase of a quarter
+
+[frames]
+against = ""                # the older version, when --against is not given
+median_growth = 1.2
+worst_growth = 1.4
+
+[phone]
+tests = "tests/phonelab/phone_tests.py"
+builtin = ["launch", "screens", "resume", "idle", "smoothness"]
+preset = "Android"          # the name of the preset in Project > Export
+avd = ""                    # the simulated phone; empty takes the first
+sdk = ""                    # the Android SDK; also ANDROID_HOME
+port = 5580                 # an even number: the simulated phone of the tests is emulator-5580
+gpu = "host"                # "swiftshader_indirect" for a computer without a graphics card
+window = false              # true shows the simulated phone
+exclude = []                # folders not needed in the test copy, such as ["videos", "store/*"]
+build_timeout = 900
+color_tolerance = 60
+changed_part = 0.01
+idle_seconds = 6
+max_idle_fps = 0            # 0 only writes the number in the summary
+against = ""
+mean_growth = 1.3
+slow_growth = 1.6
+```
+
+## Ads, servers, and other things that must not be real
+
+The test copy opens your game many times. If the game has ads, it must use test ones: clicking your own real ads can get your
+account suspended. `[[phone.replace]]` changes a file of the **copy** before it is built, and `forbidden` stops everything if a
+text is still inside the finished test copy.
+
+```toml
+[phone]
+forbidden = ["ca-app-pub-1234567890123456"]      # your real AdMob account
+
+[[phone.replace]]
+file = "scripts/ads.gd"
+find = 'const USE_REAL_ADS := true'               # a regular expression
+with = 'const USE_REAL_ADS := false'
+```
+
+If `find` is not in the file, Phone Lab stops, so a change of name does not silently bring the real ads back.
+
+## Environment for the build
+
+```toml
+[phone.env]
+JAVA_TOOL_OPTIONS = "-Xmx4g"
+```
+
+The variables under `[phone.env]` are added when the test copy is exported.

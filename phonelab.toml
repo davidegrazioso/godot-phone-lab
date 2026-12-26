@@ -1,0 +1,5 @@
+# Settings of Godot Phone Lab for the example game. All of them: docs/configuration.md
+languages = ["en", "it"]
+
+[phone]
+preset = "Android"

@@ -1,0 +1,98 @@
+"""The simulated phone: Google's Android emulator, started without a window and without changing it."""
+import re, socket, subprocess, time
+from .config import Stop
+
+
+class Emulator:
+    def __init__(self, config, folder):
+        self.config, self.folder = config, folder
+        # always an emulator, on a port of its own: a real phone on the cable, or another emulator, is never touched
+        self.serial = 'emulator-%d' % config.phone['port']
+        self.adb_path, self.process = config.adb(), None
+        self.format = ''
+
+    def adb(self, *command, timeout=60, text=True):
+        r = subprocess.run([self.adb_path, '-s', self.serial, *command], capture_output=True, timeout=timeout)
+        return (r.stdout + r.stderr).decode(errors='replace').replace('\r', '') if text else r.stdout
+
+    def shell(self, command, timeout=60):
+        return self.adb('shell', command, timeout=timeout)
+
+    def ready(self):
+        return self.shell('getprop sys.boot_completed').strip() == '1'
+
+    def already_on(self):
+        """Godot closes adb when it finishes an export, and adb takes a few seconds to find the phone again."""
+        subprocess.run([self.adb_path, 'start-server'], capture_output=True, timeout=60)
+        with socket.socket() as s:
+            s.settimeout(1)
+            if s.connect_ex(('127.0.0.1', self.config.phone['port'])):
+                return False
+        for _ in range(60):
+            if self.ready():
+                return True
+            time.sleep(1)
+        raise Stop('port %d is taken, but the simulated phone there does not answer: close it, or change port under [phone]' % self.config.phone['port'])
+
+    def phones(self):
+        r = subprocess.run([self.config.emulator(), '-list-avds'], capture_output=True, timeout=60)
+        return [x.strip() for x in r.stdout.decode(errors='replace').splitlines() if re.fullmatch(r'[\w.-]+', x.strip())]
+
+    def start(self):
+        if self.already_on():
+            print('The simulated phone is already on.', flush=True)
+            return
+        phones, wanted = self.phones(), self.config.phone['avd']
+        if not phones:
+            raise Stop('there are no simulated phones: create one with the Device Manager of Android Studio')
+        if wanted and wanted not in phones:
+            raise Stop('there is no simulated phone called "%s". There are: %s' % (wanted, ', '.join(phones)))
+        first = self.config.formats[0]
+        # -read-only: whatever happens during the tests, the simulated phone stays as it was
+        command = [self.config.emulator(), '-avd', wanted or phones[0], '-port', str(self.config.phone['port']), '-read-only', '-no-snapshot-save',
+            '-no-snapshot-load', '-no-boot-anim', '-no-audio', '-gpu', self.config.phone['gpu'], '-skin', '%dx%d' % (first['short'], first['long'])]
+        if not self.config.phone['window']:
+            command.append('-no-window')
+        print('Starting the simulated phone (%s)...' % (wanted or phones[0]), flush=True)
+        log = self.folder / 'emulator.txt'
+        with open(log, 'wb') as out:
+            self.process = subprocess.Popen(command, stdout=out, stderr=out)
+        for _ in range(120):
+            time.sleep(2)
+            if self.ready():
+                return self.calm_down()
+            if self.process.poll() is not None:
+                break
+        self.stop()
+        raise Stop('the simulated phone does not start: see %s' % log)
+
+    def calm_down(self, seconds=150, times=3):
+        """Just started, Android is busy for a couple of minutes and loses touches: wait until it is quiet."""
+        read = lambda: [int(x) for x in self.shell('head -1 /proc/stat').split()[1:]]
+        end, quiet = time.time() + seconds, 0
+        while time.time() < end and quiet < times:
+            a = read()
+            time.sleep(2)
+            spent = [y - x for x, y in zip(a, read())]
+            quiet = quiet + 1 if spent and spent[3] > .7 * max(1, sum(spent)) else 0
+
+    def set_format(self, f):
+        wanted = 'wm size %dx%d; wm density %d' % (f['short'], f['long'], f['density'])
+        if wanted == self.format:
+            return
+        self.format = wanted
+        self.shell(wanted)
+        # Android adapts for some seconds after this, and restarts the programs that are open
+        time.sleep(2)
+        self.calm_down(20, 2)
+
+    def stop(self):
+        """Turns the phone off, only if these tests turned it on."""
+        if self.process is None:
+            return
+        self.adb('emu', 'kill')
+        try:
+            self.process.wait(30)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+        self.process = None

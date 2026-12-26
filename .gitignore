@@ -1,0 +1,14 @@
+.godot/
+.phonelab/
+phonelab.local.toml
+__pycache__/
+*.pyc
+/android/
+/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# the reference pictures of the phone depend on the computer: here they are left out, in your game you may want them
+tests/phonelab/reference/phone/

@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "TITLE"
+msgstr "Star Catch"
+
+msgid "BEST"
+msgstr "Best: %d"
+
+msgid "PLAY"
+msgstr "Play"
+
+msgid "LANGUAGE"
+msgstr "Language: English"
+
+msgid "SCORE"
+msgstr "Stars: %d"
+
+msgid "TIME"
+msgstr "Time: %d"
+
+msgid "TIME_UP"
+msgstr "Time's up!"
+
+msgid "NEW_BEST"
+msgstr "New best!"
+
+msgid "AGAIN"
+msgstr "Play again"
+
+msgid "MENU"
+msgstr "Menu"

@@ -1,0 +1,173 @@
+extends SceneTree
+## Runs on the PC, started by phonelab.py: opens the screens of the game one by one, or plays its animations,
+## and writes what it finds in a JSON file. The job to do is in the file named by PHONELAB_JOB.
+
+const Layout := preload("res://addons/phonelab/layout.gd")
+const WORK_FRAMES := 12      # frames over which the work of a screen is measured
+
+var job: Dictionary
+var scenes: RefCounted
+var view: SubViewport        # the game runs in here, at the size of the phone, whatever the monitor
+var result := {"defects": [], "pictures": [], "work": {}, "frames": {}, "done": false}
+var redraws := 0
+
+
+func _initialize() -> void:
+	job = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("PHONELAB_JOB")))
+	# the saved games of whoever runs the tests must never be touched
+	if not OS.get_user_data_dir().replace("\\", "/").contains("phonelab-userdata"):
+		printerr("PHONELAB: the save folder is not the test one: ", OS.get_user_data_dir())
+		quit(3)
+		return
+	_run()
+
+
+func _run() -> void:
+	await process_frame
+	var script = load(job["scenes"])
+	if script == null:
+		printerr("PHONELAB: cannot load ", job["scenes"])
+		quit(3)
+		return
+	scenes = script.new()
+	scenes.tree = self
+	view = SubViewport.new()
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.gui_embed_subwindows = true
+	view.size_2d_override_stretch = true
+	var sizes := phone_sizes(Vector2(job["width"], job["height"]))
+	view.size = Vector2i(sizes[0].round())
+	view.size_2d_override = Vector2i(sizes[1].round())
+	root.add_child(view)
+	if job["what"] == "frames":
+		await _animations()
+	else:
+		await _screens()
+	result["done"] = true
+	var file := FileAccess.open(job["result"], FileAccess.WRITE)
+	file.store_string(JSON.stringify(result))
+	file.close()
+	quit(0)
+
+
+## The real size of the picture and the size the game sees, with the stretch settings of the project.
+## The same sums the engine does for its window.
+static func phone_sizes(screen: Vector2) -> Array:
+	var get_setting := func(name: String, default: Variant) -> Variant: return ProjectSettings.get_setting("display/window/" + name, default)
+	var factor: float = get_setting.call("stretch/scale", 1.0)
+	var mode: String = get_setting.call("stretch/mode", "disabled")
+	if mode == "disabled":
+		return [screen, screen / factor]
+	var base := Vector2(get_setting.call("size/viewport_width", 1152), get_setting.call("size/viewport_height", 648))
+	var aspect: String = get_setting.call("stretch/aspect", "keep")
+	var seen := base
+	var used := screen
+	if aspect != "ignore":
+		if base.aspect() < screen.aspect():
+			if aspect in ["keep_height", "expand"]:
+				seen.x = base.y * screen.aspect()
+			else:
+				used.x = screen.y * base.aspect()
+		else:
+			if aspect in ["keep_width", "expand"]:
+				seen.y = base.x / screen.aspect()
+			else:
+				used.y = screen.x / base.aspect()
+	return [seen if mode == "viewport" else used, seen / factor]
+
+
+func _start_game() -> void:
+	for child in view.get_children():
+		child.queue_free()
+	await process_frame
+	seed(1)
+	var game: Node = load(scenes.main_scene()).instantiate()
+	view.add_child(game)
+	scenes.game = game
+	await process_frame
+
+
+func _screens() -> void:
+	for language in job["languages"]:
+		if job["pictures"] == false:
+			scenes.set_language(language)
+			for defect in Layout.check_translations(language):
+				_defect("-", language, defect)
+		for screen in scenes.screens():
+			if not _chosen(screen):
+				continue
+			scenes.set_language(language)
+			await _start_game()
+			await scenes.prepare(screen)
+			for i in maxi(2, scenes.settle_frames(screen)):
+				await process_frame
+			if job["pictures"]:
+				await _picture(screen, language)
+			else:
+				for defect in Layout.check(view, view.get_visible_rect(), scenes.extra_texts()):
+					if not scenes.ignore(screen, defect[0], defect[1]):
+						_defect(screen, language, defect)
+				result["pictures"].append("%s|%s" % [screen, language])
+
+
+func _defect(screen: String, language: String, defect: Array) -> void:
+	result["defects"].append({"screen": screen, "language": language, "kind": defect[0], "what": defect[1]})
+
+
+func _picture(screen: String, language: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	image.convert(Image.FORMAT_RGB8)
+	var scale: float = job["picture_scale"]
+	if scale != 1.0:
+		image.resize(roundi(image.get_width() * scale), roundi(image.get_height() * scale), Image.INTERPOLATE_BILINEAR)
+	var name := "%s_%s_%s.png" % [job["format"], language, screen]
+	image.save_png(str(job["out"]).path_join(name))
+	result["pictures"].append(name)
+	# the work the screen asks for while it is shown
+	_watch(view)
+	redraws = 0
+	var draws := 0
+	var shapes := 0
+	for i in WORK_FRAMES:
+		await RenderingServer.frame_post_draw
+		var id := view.get_viewport_rid()
+		draws = maxi(draws, RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			+ RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		shapes = maxi(shapes, RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+			+ RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
+	result["work"]["%s|%s|%s" % [job["format"], language, screen]] = [draws, shapes, roundi(float(redraws) / WORK_FRAMES)]
+
+
+## Counts every node that draws itself again, even when the picture stays the same.
+func _watch(node: Node) -> void:
+	if node is CanvasItem:
+		node.draw.connect(func(): redraws += 1)
+	for child in node.get_children():
+		_watch(child)
+
+
+## How long the processor takes for each frame. There is no window and no waiting for the screen
+## (--headless --fixed-fps), so the time between two frames is only work.
+func _animations() -> void:
+	scenes.set_language(job["languages"][0])
+	for animation in scenes.animations():
+		if not _chosen(animation):
+			continue
+		await _start_game()
+		await scenes.play(animation)
+		var times := []
+		var before := Time.get_ticks_usec()
+		for i in scenes.animation_frames(animation):
+			await process_frame
+			var now := Time.get_ticks_usec()
+			times.append(now - before)
+			before = now
+		result["frames"][animation] = times
+
+
+func _chosen(name: String) -> bool:
+	for pattern in job["only"]:
+		if name.match(pattern):
+			return true
+	return job["only"].is_empty()
