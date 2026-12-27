@@ -12,8 +12,8 @@ The page to fill in is behind **Upload Asset** on https://store.godotengine.org.
 | Tags | testing, android, editor, tools: take the ones that already exist |
 | Version | 1.0.0, minimum Godot version 4.8 (the only one it was tried with) |
 | File | `build/godot-phone-lab-1.0.0.zip`, made by `python store/make_zip.py` |
-| Thumbnail | `store/thumbnail.png` |
-| Screenshots | `store/editor.png`, `docs/images/panel.png`, `docs/images/changed.png` |
+| Thumbnail | `store/upload/0_thumbnail.webp`; the featured image can stay empty |
+| Media | the other three in `store/upload`, made by `python store/make_images.py`: .webp, 1920x1080, under 600 KB |
 
 ## Asset Summary
 
