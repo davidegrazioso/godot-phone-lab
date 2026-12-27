@@ -40,6 +40,7 @@ preset = "Android"          # 「プロジェクト > エクスポート」の�
 avd = ""                    # シミュレートしたスマートフォン。空なら最初のものを使います
 sdk = ""                    # Android SDK。環境変数 ANDROID_HOME でも指定できます
 port = 5580                 # 偶数。テスト用のスマートフォンは emulator-5580 になります
+temporary = ""              # 動いている間に 1〜2 GB を書き込む場所。空ならコンピューターの一時フォルダー
 gpu = "host"                # グラフィックカードのないコンピューターでは "swiftshader_indirect"
 window = false              # true ならシミュレートしたスマートフォンを表示します
 exclude = []                # テストコピーに不要なフォルダー。例：["videos", "store/*"]

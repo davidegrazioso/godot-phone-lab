@@ -2,6 +2,7 @@
 import argparse, json, shutil, subprocess, sys, traceback
 from pathlib import Path
 from .config import Config, Stop
+from .emulator import tidy_up
 
 SETTINGS = '''# Settings of Godot Phone Lab. All of them: docs/configuration.md in its repository.
 languages = %s
@@ -47,6 +48,7 @@ def options():
     x.add_argument('what', choices=['pictures', 'work', 'defects'], nargs='+')
     x.add_argument('--only', type=names, default=[], help='only the pictures or screens with these names')
     x.add_argument('--from', dest='source', choices=['screens', 'phone'], default='', help='only from the last run of this command')
+    c.add_parser('tidy')      # not in the help: the panel uses it after Stop
     return p.parse_args()
 
 
@@ -217,6 +219,9 @@ def run(o):
             return init(config)
         if o.command == 'doctor':
             return doctor(config)
+        if o.command == 'tidy':
+            tidy_up(config)
+            return 0
         if o.command == 'accept':
             return accept(config, o.what, o.only, o.source)
         try:

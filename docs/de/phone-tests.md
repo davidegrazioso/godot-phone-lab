@@ -48,6 +48,7 @@ Nur einige Tests startest du, indem du `play,language` in **Only** schreibst, od
 - Eine Berührung braucht etwa eine Zehntelsekunde, bis sie ankommt. Bei etwas, das sich bewegt, ziele dorthin, wo es sein wird: siehe `test_play` im Beispiel.
 - Das simulierte Handy ist langsam und unregelmäßig. Warte mit `wait_for` auf einen Zustand, statt `time.sleep` zu benutzen.
 - Die Tests laufen in der Reihenfolge, in der sie geschrieben sind, und das Spiel wird dazwischen nicht neu gestartet. Beginne jeden Test mit `show()` oder mit `clear_data()` und `open()`.
+- Solange es läuft, schreibt das simulierte Handy 1 bis 2 GB temporäre Dateien. Phone Lab löscht sie beim Ausschalten des Handys und nach **Stop**; wurde ein Lauf anders unterbrochen, vor dem nächsten. Die Dateien anderer Emulatoren rührt es nicht an.
 
 ## Woher die Berührungen wissen, wohin
 

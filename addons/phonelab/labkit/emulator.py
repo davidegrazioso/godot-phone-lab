@@ -1,6 +1,34 @@
 """The simulated phone: Google's Android emulator, started without a window and without changing it."""
-import re, socket, subprocess, time
+import os, re, shutil, socket, subprocess, tempfile, time
 from .config import Stop
+
+
+def temporary(config, run):
+    """While it is on, the emulator writes here 1 or 2 GB: what -read-only does not keep. Each run has a folder of its own."""
+    return config.project / (config.phone['temporary'] or tempfile.gettempdir()) / ('phonelab-emulator-%d-%s' % (config.phone['port'], run))
+
+
+def port_taken(port):
+    with socket.socket() as s:
+        s.settimeout(1)
+        return s.connect_ex(('127.0.0.1', port)) == 0
+
+
+def tidy_up(config, seconds=20):
+    """Deletes the temporary files of the simulated phone on the port of the tests, also those of a run that was interrupted.
+    Only when it is off, and only the folders made here: other emulators keep theirs. It takes some seconds to turn
+    off and to let the files go, and what is still there at the end is deleted the next time."""
+    every = temporary(config, '*')
+    left = list(every.parent.glob(every.name))
+    end = time.time() + seconds
+    while left:
+        if not port_taken(config.phone['port']):
+            for folder in left:
+                shutil.rmtree(folder, ignore_errors=True)
+            left = [folder for folder in left if folder.exists()]
+        if not left or time.time() >= end:
+            return
+        time.sleep(1)
 
 
 class Emulator:
@@ -10,6 +38,7 @@ class Emulator:
         self.serial = 'emulator-%d' % config.phone['port']
         self.adb_path, self.process = config.adb(), None
         self.format = ''
+        self.temporary = temporary(config, os.getpid())
 
     def adb(self, *command, timeout=60, text=True):
         r = subprocess.run([self.adb_path, '-s', self.serial, *command], capture_output=True, timeout=timeout)
@@ -24,10 +53,8 @@ class Emulator:
     def already_on(self):
         """Godot closes adb when it finishes an export, and adb takes a few seconds to find the phone again."""
         subprocess.run([self.adb_path, 'start-server'], capture_output=True, timeout=60)
-        with socket.socket() as s:
-            s.settimeout(1)
-            if s.connect_ex(('127.0.0.1', self.config.phone['port'])):
-                return False
+        if not port_taken(self.config.phone['port']):
+            return False
         for _ in range(60):
             if self.ready():
                 return True
@@ -53,10 +80,14 @@ class Emulator:
             '-no-snapshot-load', '-no-boot-anim', '-no-audio', '-gpu', self.config.phone['gpu'], '-skin', '%dx%d' % (first['short'], first['long'])]
         if not self.config.phone['window']:
             command.append('-no-window')
+        tidy_up(self.config, 0)
+        self.temporary.mkdir(parents=True, exist_ok=True)
+        # Windows reads TMP and TEMP, macOS and Linux the other two
+        places = dict.fromkeys(('TMP', 'TEMP', 'TMPDIR', 'ANDROID_TMP'), str(self.temporary))
         print('Starting the simulated phone (%s)...' % (wanted or phones[0]), flush=True)
         log = self.folder / 'emulator.txt'
         with open(log, 'wb') as out:
-            self.process = subprocess.Popen(command, stdout=out, stderr=out)
+            self.process = subprocess.Popen(command, stdout=out, stderr=out, env={**os.environ, **places})
         for _ in range(120):
             time.sleep(2)
             if self.ready():
@@ -104,3 +135,4 @@ class Emulator:
         except subprocess.TimeoutExpired:
             self.process.kill()
         self.process = None
+        tidy_up(self.config)

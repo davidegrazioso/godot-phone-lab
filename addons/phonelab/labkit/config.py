@@ -25,7 +25,7 @@ DEFAULTS = {
     'phone': {
         'tests': 'tests/phonelab/phone_tests.py', 'builtin': ['launch', 'screens', 'resume', 'idle', 'smoothness'],
         'preset': 'Android', 'exclude': [], 'replace': [], 'forbidden': [], 'env': {}, 'build_timeout': 900,
-        'sdk': '', 'avd': '', 'port': 5580, 'gpu': 'host', 'window': False,
+        'sdk': '', 'avd': '', 'port': 5580, 'temporary': '', 'gpu': 'host', 'window': False,
         'color_tolerance': 60, 'changed_part': 0.01, 'idle_seconds': 6, 'max_idle_fps': 0, 'against': '',
         'mean_growth': 1.3, 'slow_growth': 1.6,
     },

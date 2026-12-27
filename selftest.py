@@ -2,7 +2,7 @@
 checks that each defect is reported, that the healthy copy gives no false alarms, that the panel in the editor works, and
 that the documentation says the same in all its languages.  Run:  python selftest.py [godot]
 With --phone it only tries a small 3D world on the simulated phone, with real touches."""
-import os, re, shutil, subprocess, sys, tempfile
+import os, re, shutil, socket, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 sys.path[:0] = [str(HERE / 'addons/phonelab'), str(HERE / 'tests/selftest')]
 import docs
 from labkit.config import Config
+from labkit.emulator import temporary
 
 SKIP = shutil.ignore_patterns('.git', '.godot', '.phonelab', '__pycache__', 'reference')
 MAIN, SCENE, IT = 'example/main.gd', 'example/main.tscn', 'example/text/it.po'
@@ -155,12 +156,24 @@ def on_the_phone(base):
         world = base / 'world'
         shutil.copytree(HERE, world, ignore=SKIP)
         in_3d(world)
+        old = temporary(Config(world), 0)      # as if a run had been interrupted
+        old.mkdir(parents=True, exist_ok=True)
         code, out = lab(world, 'phone')
         expect('a 3D world on the simulated phone', code == 0, out)
+        left = list(old.parent.glob(old.name[:-1] + '*'))
+        expect('the simulated phone leaves no temporary files', not left, str(left))
         shutil.copytree(world / '.phonelab/phone', HERE / '.phonelab/selftest-phone', dirs_exist_ok=True)
         return code
     finally:
-        shutil.rmtree(base, ignore_errors=True)
+        remove(base)
+
+
+def remove(folder, seconds=30):
+    """The emulator keeps its log open for about 20 seconds after it is off."""
+    end = time.time() + seconds
+    while folder.exists() and time.time() < end:
+        shutil.rmtree(folder, ignore_errors=True)
+        time.sleep(1 if folder.exists() else 0)
 
 
 def main():
@@ -211,6 +224,19 @@ def main():
             expect('names the places in 3D that nothing opens', 'Places in 3D that you can add to the list: arena.tscn' in said, said)
             expect('finds the languages', 'Languages found: en, de' in said, said)
             expect('works as it is', code == 0 and len(pictures) == 4 * 4 * 2, out)
+            print('Temporary files of a simulated phone:')
+            mine, other = (base / 'temporary' / name for name in ('phonelab-emulator-5598-0', 'phonelab-emulator-5600-0'))
+            for folder in (mine, other):
+                folder.mkdir(parents=True)
+                (folder / 'big.qcow2').write_bytes(b'x')
+            (base / 'several/phonelab.local.toml').write_text('[phone]\nport = 5598\ntemporary = "../temporary"\n', encoding='utf-8')
+            with socket.socket() as phone:      # something answers on the port: the phone is on
+                phone.bind(('127.0.0.1', 5598))
+                phone.listen()
+                lab(base / 'several', 'tidy')
+                expect('stay while it is on', mine.exists(), '')
+            lab(base / 'several', 'tidy')
+            expect('are deleted when it is off, and only its own', not mine.exists() and other.exists(), '')
             print('The panel in the editor:')
             out = editor.result()
             for line in re.findall(r'^PANEL (?:ok|FAILED) .+', out, re.M):

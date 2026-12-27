@@ -48,6 +48,7 @@ Pour ne lancer que certains tests, écris `play,language` dans **Only**, ou util
 - Un toucher met environ un dixième de seconde à arriver. Pour quelque chose qui bouge, vise là où il sera : voir `test_play` dans l'exemple.
 - Le téléphone simulé est lent et irrégulier. Attends un état avec `wait_for` au lieu d'utiliser `time.sleep`.
 - Les tests se suivent dans l'ordre où ils sont écrits, et le jeu n'est pas relancé entre l'un et l'autre. Commence chaque test par `show()`, ou par `clear_data()` et `open()`.
+- Tant qu'il est allumé, le téléphone simulé écrit 1 ou 2 Go de fichiers temporaires. Phone Lab les supprime quand il éteint le téléphone et après **Stop** ; si un essai a été interrompu autrement, avant le suivant. Il ne touche pas aux fichiers des autres émulateurs.
 
 ## Comment les touchers savent où aller
 

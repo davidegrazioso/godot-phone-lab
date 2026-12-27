@@ -40,6 +40,7 @@ preset = "Android"          # der Name der Vorlage unter Projekt > Exportieren
 avd = ""                    # das simulierte Handy; leer nimmt das erste
 sdk = ""                    # das Android-SDK; auch die Variable ANDROID_HOME
 port = 5580                 # eine gerade Zahl: das simulierte Handy der Tests ist emulator-5580
+temporary = ""              # wohin es 1 bis 2 GB schreibt, solange es läuft; leer ist der temporäre Ordner des Computers
 gpu = "host"                # "swiftshader_indirect" für einen Computer ohne Grafikkarte
 window = false              # true zeigt das simulierte Handy
 exclude = []                # Ordner, die die Testkopie nicht braucht, etwa ["videos", "store/*"]

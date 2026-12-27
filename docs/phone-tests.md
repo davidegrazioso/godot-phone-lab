@@ -48,6 +48,7 @@ Run only some tests by writing `play,language` in **Only**, or with `phone --onl
 - A touch takes about a tenth of a second to arrive. For something that moves, aim where it will be: see `test_play` in the example.
 - The simulated phone is slow and irregular. Wait for a state with `wait_for` instead of using `time.sleep`.
 - Tests run in the order they are written, and the game is not started again between one and the next. Start each test with `show()`, or with `clear_data()` and `open()`.
+- While it is on, the simulated phone writes 1 or 2 GB of temporary files. Phone Lab deletes them when it turns the phone off and after **Stop**; if a run was interrupted in another way, before the next one. It does not touch the files of other emulators.
 
 ## How touches know where to go
 

@@ -40,6 +40,7 @@ preset = "Android"          # “项目 > 导出”中预设的名称
 avd = ""                    # 模拟手机；留空则使用第一个
 sdk = ""                    # Android SDK；也可以用环境变量 ANDROID_HOME
 port = 5580                 # 偶数：测试用的模拟手机是 emulator-5580
+temporary = ""              # 它开着时写入 1 或 2 GB 的位置；留空则使用电脑的临时文件夹
 gpu = "host"                # 没有显卡的电脑请用 "swiftshader_indirect"
 window = false              # true 会显示模拟手机
 exclude = []                # 测试副本不需要的文件夹，例如 ["videos", "store/*"]

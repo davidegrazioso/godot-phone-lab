@@ -83,6 +83,9 @@ func stop() -> void:
 	else:
 		OS.execute("pkill", ["-TERM", "-P", str(process_id)])
 		OS.kill(process_id)
+	if command == "phone":  # what the simulated phone was writing takes 1 or 2 GB
+		OS.create_process(_python(), [ProjectSettings.globalize_path(PROGRAM),
+				"--project", ProjectSettings.globalize_path("res://"), "tidy"])
 	process_id = -1
 	timer.stop()
 	status.text = "Stopped."

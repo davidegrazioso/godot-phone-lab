@@ -40,6 +40,7 @@ preset = "Android"          # il nome del preset in Progetto > Esporta
 avd = ""                    # il telefono simulato; vuoto prende il primo
 sdk = ""                    # l'SDK di Android; anche la variabile ANDROID_HOME
 port = 5580                 # un numero pari: il telefono simulato delle prove è emulator-5580
+temporary = ""              # dove scrive 1 o 2 GB mentre è acceso; vuoto è la cartella temporanea del computer
 gpu = "host"                # "swiftshader_indirect" per un computer senza scheda grafica
 window = false              # true mostra il telefono simulato
 exclude = []                # cartelle che non servono nella copia di prova, come ["videos", "store/*"]

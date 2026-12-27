@@ -48,6 +48,7 @@ Para ejecutar solo algunas pruebas escribe `play,language` en **Only**, o usa `p
 - Un toque tarda más o menos una décima de segundo en llegar. Si algo se mueve, apunta a donde estará: mira `test_play` en el ejemplo.
 - El teléfono simulado es lento e irregular. Espera un estado con `wait_for` en lugar de usar `time.sleep`.
 - Las pruebas se ejecutan en el orden en que están escritas, y el juego no se reinicia entre una y otra. Empieza cada prueba con `show()`, o con `clear_data()` y `open()`.
+- Mientras está encendido, el teléfono simulado escribe 1 o 2 GB de archivos temporales. Phone Lab los borra cuando apaga el teléfono y después de **Stop**; si una ejecución se interrumpió de otra forma, antes de la siguiente. No toca los archivos de otros emuladores.
 
 ## Cómo saben los toques adónde ir
 
