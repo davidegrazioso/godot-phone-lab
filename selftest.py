@@ -1,7 +1,7 @@
 """Does Phone Lab find what it says it finds? Breaks a copy of the example game on purpose, in several ways, and
 checks that each defect is reported, that the healthy copy gives no false alarms, that the panel in the editor works, and
 that the documentation says the same in all its languages.  Run:  python selftest.py [godot]
-With --phone it only tries a small 3D world on the simulated phone, with real touches."""
+With --phone it only tries a small 3D world on the simulated phone, with real touches, and then the same in landscape."""
 import os, re, shutil, socket, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -151,6 +151,23 @@ def first_list(base):
     return said, code, out, sorted(p.name for p in (game / '.phonelab/screens/pictures').glob('*.png'))
 
 
+def landscape(base):
+    """In landscape, and turned both ways: the button in the corner is under the camera only one way."""
+    game = base / 'landscape'
+    shutil.copytree(HERE, game, ignore=SKIP)
+    in_3d(game)
+    change(game, 'project.godot', 'orientation=1', 'orientation=4')
+    change(game, 'project.godot', 'viewport_width=720', 'viewport_width=1280')
+    change(game, 'project.godot', 'viewport_height=1280', 'viewport_height=720')
+    change(game, WORLD, 'Vector2(60, 1300)', 'Vector2(60, 400)')
+    config = game / 'phonelab.toml'
+    config.write_text(config.read_text(encoding='utf-8').replace('[phone]', '[[format]]\nname = "1080x2400"\nwidth = 1080\nheight = 2400\n\n[phone]\ncameras = ["left"]'), encoding='utf-8')
+    code, out = lab(game, 'phone', '--only', 'screens')
+    found = re.findall(r'(?:text|button) under the camera: II  \(.*; phone 1080x2400 with the camera left and turned the other way\)', out)
+    expect('a button under the camera only when the phone is turned the other way', code == 1 and len(found) == 2 and 'DEFECTS: 2' in out and 'ERRORS' not in out.split('THERE ARE PROBLEMS')[-1], out)
+    shutil.copytree(game / '.phonelab/phone', HERE / '.phonelab/selftest-landscape', dirs_exist_ok=True)
+
+
 def on_the_phone(base):
     try:
         world = base / 'world'
@@ -169,7 +186,8 @@ def on_the_phone(base):
         left = list(old.parent.glob(old.name[:-1] + '*'))
         expect('the simulated phone leaves no temporary files', not left, str(left))
         shutil.copytree(world / '.phonelab/phone', HERE / '.phonelab/selftest-phone', dirs_exist_ok=True)
-        return code
+        landscape(base)
+        return 1 if failed else 0
     finally:
         remove(base)
 

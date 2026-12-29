@@ -10,8 +10,8 @@ The page to fill in is behind **Upload Asset** on https://store.godotengine.org.
 | License | MIT |
 | Link to source code | https://github.com/davidegrazioso/godot-phone-lab |
 | Tags | testing, android, editor, tools: take the ones that already exist |
-| Version | 1.1.0, minimum Godot version 4.8 (the only one it was tried with) |
-| File | `build/godot-phone-lab-1.1.0.zip`, made by `python store/make_zip.py` |
+| Version | 1.2.0, minimum Godot version 4.8 (the only one it was tried with) |
+| File | `build/godot-phone-lab-1.2.0.zip`, made by `python store/make_zip.py` |
 | Thumbnail | `store/upload/0_thumbnail.webp`; the featured image can stay empty |
 | Media | the other three in `store/upload`, made by `python store/make_images.py`: .webp, 1920x1080, under 600 KB |
 
@@ -45,6 +45,10 @@ The documentation is in 9 languages: English, Italian, German, French, Spanish, 
 This field is mandatory when AI was used, and it was:
 
 The code, the documentation and its translations were written with Claude, an AI assistant by Anthropic, on the author's request and under the author's direction. The thumbnail was drawn by a script and contains real pictures made by the tool. No generated images are included.
+
+## Changelog of version 1.2.0
+
+A game in landscape that can turn is tried with the phone turned both ways: the camera in the screen goes from the side of one thumb to the side of the other.
 
 ## Changelog of version 1.1.0
 

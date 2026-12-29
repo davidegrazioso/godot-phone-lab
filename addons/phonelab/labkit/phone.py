@@ -97,8 +97,7 @@ class Phone:
 
     def rotate(self, turns):
         """0 is upright, 1 is a quarter of a turn to the left, and so on."""
-        self.emulator.shell('settings put system accelerometer_rotation 0; settings put system user_rotation %d' % turns)
-        time.sleep(3)
+        self.emulator.turn(turns)
 
     # ------------------------------------------------------------ looking
     def screen(self):
@@ -242,6 +241,7 @@ def screens(phone):
     finally:
         phone.format = config.formats[0]
         phone.close()
+        phone.emulator.turn(0)
         phone.emulator.set_camera(None)
         phone.emulator.set_format(phone.format)
     phone.open()
@@ -257,20 +257,33 @@ def cameras(phone, names, language):
             phone.report.notes.append('Cameras in the screen not checked: this simulated phone cannot have them. Android 9 or later is needed.')
             return
         phone.open()
-        seen = False
-        for name in names:
-            answer = phone.show(name)
-            for kind, what in answer['defects']:
-                phone.report.defect('phone %s, camera %s' % (f['name'], camera), language, kind, what, name)
-            seen = seen or bool(answer['cameras'])
-            # Android does not draw the camera in its pictures: a black shape shows where it is
-            file = 'camera_%s_%s_%s' % (camera, language, name)
-            picture = phone.picture(file)
-            for box in answer['cameras']:
-                ImageDraw.Draw(picture).rounded_rectangle(box, 40, 'black', 'white', 3)
-            picture.save(phone.folder / 'pictures' / (file + '.png'))
+        seen = with_camera(phone, names, language, camera)
+        if phone.config.landscape:      # turned the other way, the same camera goes from one thumb to the other
+            before = phone.emulator.rotation()
+            phone.emulator.turn(before + 2)
+            if phone.emulator.rotation() != before:      # if not, the game allows only one way
+                seen = with_camera(phone, names, language, camera, ' and turned the other way') or seen
+                phone.emulator.turn(before)
+            phone.emulator.turn(0)
         if not seen:
             phone.report.notes.append('With the camera %s, the game does not use the part of the screen near it.' % camera)
+
+
+def with_camera(phone, names, language, camera, way=''):
+    """Returns False if the game never had the camera inside its own part of the screen."""
+    seen = False
+    for name in names:
+        answer = phone.show(name)
+        for kind, what in answer['defects']:
+            phone.report.defect('phone %s with the camera %s%s' % (phone.format['name'], camera, way), language, kind, what, name)
+        seen = seen or bool(answer['cameras'])
+        # Android does not draw the camera in its pictures: a black shape shows where it is
+        file = 'camera_%s_%s%s_%s' % (camera, 'turned_' if way else '', language, name)
+        picture = phone.picture(file)
+        for box in answer['cameras']:
+            ImageDraw.Draw(picture).rounded_rectangle(box, 40, 'black', 'white', 3)
+        picture.save(phone.folder / 'pictures' / (file + '.png'))
+    return seen
 
 
 def resume(phone):
@@ -393,8 +406,8 @@ def run(config, report, folder, only, against, reuse, leave_on):
     phone = Phone(config, report, emulator, package, folder)
     try:
         emulator.start()
-        emulator.shell('settings put secure immersive_mode_confirmations confirmed; settings put system accelerometer_rotation 0; '
-            'settings put system user_rotation 0; svc power stayon true')
+        emulator.shell('settings put secure immersive_mode_confirmations confirmed; svc power stayon true')
+        emulator.turn(0)
         emulator.set_camera(None)      # a run that was interrupted may have left one
         emulator.set_format(config.formats[0])
         phone.test = 'install'

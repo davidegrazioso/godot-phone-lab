@@ -72,6 +72,8 @@ Nach jedem Test wird das Protokoll des Handys nach Skriptfehlern, Abstürzen und
 
 Viele Handys haben eine Kamera im Bildschirm oder eine Aussparung. Am Ende von `screens`, im ersten Format, tut Android so, als gäbe es eine Kamera oben links, dann eine Aussparung in der Mitte, dann eine Kamera oben rechts, und jeder Bildschirm wird mit jeder davon noch einmal geöffnet. Die Namen dieser Bilder beginnen mit `camera_`, und sie werden mit keiner Referenz verglichen. Die schwarze Form darin ist der Bereich, den Spiele laut Android frei lassen sollen, etwas größer als die Kamera selbst.
 
+Links und rechts gelten für ein aufrecht gehaltenes Handy. Im Querformat liegt dieselbe Kamera in der Nähe des einen Daumens und, wenn das Handy andersherum gedreht wird, in der Nähe des anderen. Deshalb wird ein Spiel im Querformat, das sich drehen kann, mit `Sensor Landscape` als Ausrichtung in den Projekteinstellungen, in beiden Richtungen ausprobiert. In der Zusammenfassung steht dann `turned the other way`, und der Name des Bildes enthält `turned`.
+
 Um Platz zu machen, fragt ein Spiel mit `DisplayServer.get_display_cutouts()`, wo die Kamera ist, oder mit `DisplayServer.get_display_safe_area()`, welcher Teil des Bildschirms frei ist. Was in einem `ScrollContainer` liegt, zählt nicht. Mit `cameras` in den [Einstellungen](configuration.md) wählst du, welche ausprobiert werden.
 
 <a id="3d"></a>

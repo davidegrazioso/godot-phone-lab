@@ -72,6 +72,8 @@ After each test the log of the phone is searched for script errors, crashes and 
 
 Many phones have a camera inside the screen, or a notch. At the end of `screens`, in the first format, Android pretends to have one at the top left, then a notch in the middle, then a camera at the top right, and every screen is opened again with each of them. The pictures have a name that starts with `camera_`, and are not compared with a reference. The black shape in them is the area that Android tells games to keep free, a little larger than the camera itself.
 
+Left and right are those of a phone held upright. In landscape the same camera ends up near one thumb, and near the other when the phone is turned the other way. So a game in landscape that can turn, with `Sensor Landscape` as its orientation in the project settings, is tried both ways. The summary then says `turned the other way`, and the name of the picture contains `turned`.
+
 To make room for it, a game asks where the camera is with `DisplayServer.get_display_cutouts()`, or which part of the screen is free with `DisplayServer.get_display_safe_area()`. What is inside a `ScrollContainer` does not count. With `cameras`, in the [settings](configuration.md), you choose which ones to try.
 
 <a id="3d"></a>

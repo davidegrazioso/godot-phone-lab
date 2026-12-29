@@ -72,6 +72,8 @@
 
 很多手机的屏幕里有摄像头或刘海。在 `screens` 的最后，Android 会用第一种规格依次假装左上角有一个摄像头、中间有一个刘海、右上角有一个摄像头，每个画面都会在每种情况下重新打开一次。这些图片的名称以 `camera_` 开头，不与参考图比较。图中的黑色形状是 Android 要求游戏留空的区域，比摄像头本身稍大。
 
+左和右是指竖着拿手机时的左右。横屏时，同一个摄像头会靠近一只拇指，把手机转到另一边后则靠近另一只拇指。因此，能够翻转的横屏游戏（项目设置中的方向为 `Sensor Landscape`）会在两个方向上各试一次。这时摘要中会写 `turned the other way`，图片名称中包含 `turned`。
+
 要为它留出位置，游戏可以用 `DisplayServer.get_display_cutouts()` 询问摄像头在哪里，或用 `DisplayServer.get_display_safe_area()` 询问屏幕的哪一部分是空着的。`ScrollContainer` 里面的内容不算。在[设置](configuration.md)中用 `cameras` 选择要尝试哪些。
 
 <a id="3d"></a>

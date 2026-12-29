@@ -72,6 +72,8 @@ Depois de cada teste, o registro do celular é examinado em busca de erros de sc
 
 Muitos celulares têm uma câmera dentro da tela, ou um recorte. No fim de `screens`, no primeiro formato, o Android finge ter uma no canto superior esquerdo, depois um recorte no meio, depois uma câmera no canto superior direito, e cada tela é aberta de novo com cada uma delas. As imagens têm um nome que começa com `camera_`, e não são comparadas com nenhuma referência. A forma preta que aparece nelas é a área que o Android pede aos jogos para deixar livre, um pouco maior do que a câmera.
 
+Esquerda e direita são as de um celular em pé. Na horizontal, a mesma câmera fica perto de um polegar, e perto do outro quando o celular é virado para o outro lado. Por isso, um jogo na horizontal que pode virar, com `Sensor Landscape` como orientação nas configurações do projeto, é testado nos dois sentidos. O resumo diz então `turned the other way`, e o nome da imagem contém `turned`.
+
 Para abrir espaço, um jogo pergunta onde está a câmera com `DisplayServer.get_display_cutouts()`, ou que parte da tela está livre com `DisplayServer.get_display_safe_area()`. O que está dentro de um `ScrollContainer` não conta. Com `cameras`, nas [configurações](configuration.md), você escolhe quais testar.
 
 <a id="3d"></a>

@@ -61,7 +61,7 @@ func _corner() -> void:
 	var button := Button.new()
 	button.name = "Pause"
 	button.text = "II"
-	button.position = Vector2(630, 10)
+	button.position = Vector2(get_viewport().get_visible_rect().size.x - 90.0, 10)
 	button.size = Vector2(80, 80)
 	add_child(button)
 

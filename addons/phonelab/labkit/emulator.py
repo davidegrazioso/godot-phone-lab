@@ -146,6 +146,20 @@ class Emulator:
         self.calm_down(20, 2)
         return True
 
+    def rotation(self):
+        """How the screen is turned now, in quarters of a turn."""
+        found = re.search(r'mCurrentRotation=ROTATION_(\d+)', self.shell('dumpsys window displays'))
+        return int(found.group(1)) // 90 if found else 0
+
+    def turn(self, turns):
+        """Turns the phone, as a hand does: its motion sensor says so, and Android decides what to do. A game that can
+        only be landscape, but in both ways, listens to the sensor and not to the setting."""
+        turns %= 4
+        self.adb('emu', 'sensor', 'set', 'acceleration', ('0:9.81:0', '9.81:0:0', '0:-9.81:0', '-9.81:0:0')[turns])
+        # few programs accept to be upside down when the sensor says so
+        self.shell('settings put system user_rotation %d; settings put system accelerometer_rotation %d' % (turns, turns != 2))
+        time.sleep(3)
+
     def stop(self):
         """Turns the phone off, only if these tests turned it on."""
         if self.process is None:

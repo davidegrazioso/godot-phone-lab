@@ -72,6 +72,8 @@ Dopo ogni prova, nel registro del telefono si cercano errori degli script, chius
 
 Molti telefoni hanno una fotocamera dentro lo schermo, o una tacca. Alla fine di `screens`, nel primo formato, Android finge di averne una in alto a sinistra, poi una tacca al centro, poi una fotocamera in alto a destra, e ogni schermata viene riaperta con ognuna di loro. Le immagini hanno un nome che inizia con `camera_`, e non sono confrontate con un riferimento. La forma nera che si vede è la zona che Android dice ai giochi di lasciare libera, un po' più grande della fotocamera.
 
+Sinistra e destra sono quelle di un telefono tenuto dritto. In orizzontale la stessa fotocamera finisce vicino a un pollice, e vicino all'altro quando il telefono è girato dall'altra parte. Perciò un gioco in orizzontale che può girarsi, con `Sensor Landscape` come orientamento nelle impostazioni del progetto, viene provato nei due versi. Il riepilogo allora dice `turned the other way`, e il nome dell'immagine contiene `turned`.
+
 Per farle posto, un gioco chiede dov'è la fotocamera con `DisplayServer.get_display_cutouts()`, o quale parte dello schermo è libera con `DisplayServer.get_display_safe_area()`. Quello che sta dentro uno `ScrollContainer` non conta. Con `cameras`, nelle [impostazioni](configuration.md), scegli quali provare.
 
 <a id="3d"></a>

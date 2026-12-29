@@ -72,6 +72,8 @@ Après chaque test, on cherche dans le journal du téléphone les erreurs de scr
 
 Beaucoup de téléphones ont une caméra dans l'écran, ou une encoche. À la fin de `screens`, dans le premier format, Android fait semblant d'en avoir une en haut à gauche, puis une encoche au milieu, puis une caméra en haut à droite, et chaque écran est rouvert avec chacune d'elles. Les images ont un nom qui commence par `camera_`, et ne sont comparées à aucune référence. La forme noire qu'on y voit est la zone qu'Android demande aux jeux de laisser libre, un peu plus grande que la caméra.
 
+La gauche et la droite sont celles d'un téléphone tenu droit. En mode paysage, la même caméra se retrouve près d'un pouce, et près de l'autre quand le téléphone est tourné dans l'autre sens. Un jeu en mode paysage qui peut se tourner, avec `Sensor Landscape` comme orientation dans les paramètres du projet, est donc essayé dans les deux sens. Le résumé dit alors `turned the other way`, et le nom de l'image contient `turned`.
+
 Pour lui faire de la place, un jeu demande où est la caméra avec `DisplayServer.get_display_cutouts()`, ou quelle partie de l'écran est libre avec `DisplayServer.get_display_safe_area()`. Ce qui est dans un `ScrollContainer` ne compte pas. Avec `cameras`, dans les [réglages](configuration.md), tu choisis lesquelles essayer.
 
 <a id="3d"></a>

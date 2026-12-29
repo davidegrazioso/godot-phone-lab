@@ -72,6 +72,8 @@ Después de cada prueba se buscan en el registro del teléfono errores de los sc
 
 Muchos teléfonos tienen una cámara dentro de la pantalla, o una muesca. Al final de `screens`, en el primer formato, Android finge tener una arriba a la izquierda, luego una muesca en el centro, luego una cámara arriba a la derecha, y cada pantalla se vuelve a abrir con cada una de ellas. Las imágenes tienen un nombre que empieza por `camera_`, y no se comparan con ninguna referencia. La forma negra que se ve es la zona que Android pide a los juegos que dejen libre, un poco más grande que la cámara.
 
+Izquierda y derecha son las de un teléfono en vertical. En horizontal, la misma cámara queda cerca de un pulgar, y cerca del otro cuando el teléfono se gira hacia el otro lado. Por eso un juego en horizontal que puede girar, con `Sensor Landscape` como orientación en los ajustes del proyecto, se prueba en los dos sentidos. El resumen dice entonces `turned the other way`, y el nombre de la imagen contiene `turned`.
+
 Para dejarle sitio, un juego pregunta dónde está la cámara con `DisplayServer.get_display_cutouts()`, o qué parte de la pantalla está libre con `DisplayServer.get_display_safe_area()`. Lo que está dentro de un `ScrollContainer` no cuenta. Con `cameras`, en los [ajustes](configuration.md), eliges cuáles probar.
 
 <a id="3d"></a>
