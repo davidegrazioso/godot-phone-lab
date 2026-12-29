@@ -68,7 +68,7 @@ flowchart TD
 - **Mundo 3D**: objetos que sumiram, são novos ou estão em outro lugar, textos escritos dentro do mundo, uma câmera que falta. [O que é bom saber](checks.md#3d).
 - **Trabalho gráfico**: telas que exigem mais da placa de vídeo do que antes, ou que se redesenham à toa.
 - **Fluidez**: esta versão contra uma mais antiga, em turnos no mesmo computador, para o processador e para a placa de vídeo.
-- **Celular simulado**: instalação de verdade, toques de verdade, botão de início, rotação, fechar e abrir de novo, e os seus próprios testes em poucas linhas de Python.
+- **Celular simulado**: instalação de verdade, toques de verdade, botão de início, rotação, textos e botões embaixo da câmera, fechar e abrir de novo, e os seus próprios testes em poucas linhas de Python.
 
 O seu projeto é apenas lido: a cópia de teste para o celular é feita em outro lugar. Os seus jogos salvos não são tocados.
 

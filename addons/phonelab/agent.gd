@@ -55,7 +55,13 @@ func _obey(order: Dictionary) -> void:
 				for i in maxi(2, scenes.settle_frames(order["name"])):
 					await get_tree().process_frame
 				var window := get_tree().root
-				var found := Layout.check(window, scenes.extra_texts())
+				# the camera of the phone, when it has one: Android says where it is, in real pixels
+				var cameras: Array[Rect2] = DisplayServer.get_display_cutouts()
+				var to_game := window.get_final_transform().affine_inverse()
+				var found := Layout.check(window, scenes.extra_texts(),
+						cameras.map(func(camera): return to_game * camera))
+				answer["cameras"] = cameras.map(
+						func(c): return [c.position.x, c.position.y, c.end.x, c.end.y])
 				answer["defects"] = found.filter(
 						func(d): return not scenes.ignore(order["name"], d[0], d[1]))
 			else:

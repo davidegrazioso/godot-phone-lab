@@ -68,7 +68,7 @@ flowchart TD
 - **3D world**: objects that are gone, new or in another place, texts written inside the world, a missing camera. [What to know](docs/checks.md#3d).
 - **Graphics work**: screens that ask more of the graphics card than before, or that draw themselves again for nothing.
 - **Smoothness**: this version against an older one, in turns on the same computer, for the processor and for the graphics card.
-- **Simulated phone**: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in a few lines of Python.
+- **Simulated phone**: real installation, real touches, Home button, rotation, texts and buttons under the camera, closing and opening again, and your own tests in a few lines of Python.
 
 Your project is only read: the test copy for the phone is made somewhere else. Your saved games are not touched.
 

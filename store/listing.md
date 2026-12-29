@@ -10,8 +10,8 @@ The page to fill in is behind **Upload Asset** on https://store.godotengine.org.
 | License | MIT |
 | Link to source code | https://github.com/davidegrazioso/godot-phone-lab |
 | Tags | testing, android, editor, tools: take the ones that already exist |
-| Version | 1.0.0, minimum Godot version 4.8 (the only one it was tried with) |
-| File | `build/godot-phone-lab-1.0.0.zip`, made by `python store/make_zip.py` |
+| Version | 1.1.0, minimum Godot version 4.8 (the only one it was tried with) |
+| File | `build/godot-phone-lab-1.1.0.zip`, made by `python store/make_zip.py` |
 | Thumbnail | `store/upload/0_thumbnail.webp`; the featured image can stay empty |
 | Media | the other three in `store/upload`, made by `python store/make_images.py`: .webp, 1920x1080, under 600 KB |
 
@@ -32,7 +32,7 @@ It checks:
 - 3D world: objects that are gone, new or in another place, texts written inside the world, a missing camera.
 - Graphics work: screens that ask more of the graphics card than before.
 - Smoothness: this version against an older one, on the same computer, for the processor and for the graphics card.
-- Simulated Android phone: real installation, real touches, Home button, rotation, closing and opening again, and your own tests in a few lines of Python.
+- Simulated Android phone: real installation, real touches, Home button, rotation, texts and buttons under the camera, closing and opening again, and your own tests in a few lines of Python.
 
 Your project is only read: the test copy for the phone is made somewhere else. It does not say whether a game is fun, and it does not replace a real phone.
 
@@ -45,6 +45,10 @@ The documentation is in 9 languages: English, Italian, German, French, Spanish, 
 This field is mandatory when AI was used, and it was:
 
 The code, the documentation and its translations were written with Claude, an AI assistant by Anthropic, on the author's request and under the author's direction. The thumbnail was drawn by a script and contains real pictures made by the tool. No generated images are included.
+
+## Changelog of version 1.1.0
+
+Texts and buttons under a camera in the screen: the simulated phone pretends to have one on the left, a notch in the middle, and one on the right, and says what they cover.
 
 ## Changelog of version 1.0.0
 

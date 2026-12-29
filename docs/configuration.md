@@ -36,6 +36,7 @@ worst_growth = 1.4          # the worst frame: 1.4 reports 40% more
 [phone]
 tests = "tests/phonelab/phone_tests.py"
 builtin = ["launch", "screens", "resume", "idle", "smoothness"]
+cameras = ["left", "middle", "right"]       # cameras in the screen to try; [] tries none
 preset = "Android"          # the name of the preset in Project > Export
 avd = ""                    # the simulated phone; empty takes the first
 sdk = ""                    # the Android SDK; also the ANDROID_HOME variable

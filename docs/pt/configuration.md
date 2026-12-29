@@ -36,6 +36,7 @@ worst_growth = 1.4          # o pior quadro: 1.4 aponta 40% a mais
 [phone]
 tests = "tests/phonelab/phone_tests.py"
 builtin = ["launch", "screens", "resume", "idle", "smoothness"]
+cameras = ["left", "middle", "right"]       # câmeras na tela que são testadas; [] não testa nenhuma
 preset = "Android"          # o nome da predefinição em Projeto > Exportar
 avd = ""                    # o celular simulado; vazio usa o primeiro
 sdk = ""                    # o SDK do Android; também a variável ANDROID_HOME

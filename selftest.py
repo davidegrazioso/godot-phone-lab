@@ -156,10 +156,16 @@ def on_the_phone(base):
         world = base / 'world'
         shutil.copytree(HERE, world, ignore=SKIP)
         in_3d(world)
+        # the button in the corner is under the camera on purpose: these two must be found, and nothing else
+        under = ['button under the camera|II', 'text under the camera|II']
+        reference = world / 'tests/phonelab/reference'
+        reference.mkdir(parents=True, exist_ok=True)
+        (reference / 'known_defects.txt').write_text('\n'.join(under) + '\n', encoding='utf-8')
         old = temporary(Config(world), 0)      # as if a run had been interrupted
         old.mkdir(parents=True, exist_ok=True)
         code, out = lab(world, 'phone')
         expect('a 3D world on the simulated phone', code == 0, out)
+        expect('a button under the camera', 'Known defects still there: 2' in out, out)
         left = list(old.parent.glob(old.name[:-1] + '*'))
         expect('the simulated phone leaves no temporary files', not left, str(left))
         shutil.copytree(world / '.phonelab/phone', HERE / '.phonelab/selftest-phone', dirs_exist_ok=True)

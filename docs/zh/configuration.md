@@ -36,6 +36,7 @@ worst_growth = 1.4          # 最差帧：1.4 表示增加 40% 时报告
 [phone]
 tests = "tests/phonelab/phone_tests.py"
 builtin = ["launch", "screens", "resume", "idle", "smoothness"]
+cameras = ["left", "middle", "right"]       # 要尝试的屏幕摄像头；[] 表示都不尝试
 preset = "Android"          # “项目 > 导出”中预设的名称
 avd = ""                    # 模拟手机；留空则使用第一个
 sdk = ""                    # Android SDK；也可以用环境变量 ANDROID_HOME

@@ -20,6 +20,7 @@ Si basa sulla posizione dei nodi, non sull'immagine, quindi non ha bisogno di un
 | `missing translation` | una chiave che le altre lingue hanno e questa no |
 | `text partly hidden by an object` | solo per i testi scritti dentro un mondo 3D, con `Label3D` |
 | `3D world without a camera` | ci sono oggetti 3D, ma nessuna telecamera che li mostri |
+| `text under the camera`, `button under the camera` | solo sul telefono simulato: una fotocamera nello schermo copre una parte di un testo, o più di un decimo di un pulsante |
 
 Un difetto che per ora deve restare va tra quelli noti con **Known defects**, o `accept defects`: da quel momento vengono segnalati solo quelli nuovi. Un difetto che c'è apposta va in `ignore()`, nell'[elenco delle schermate](scenes.md).
 
@@ -65,6 +66,14 @@ La versione più vecchia è un tag, un ramo o un commit di git, oppure una carte
 
 Dopo ogni prova, nel registro del telefono si cercano errori degli script, chiusure improvvise e blocchi.
 
+<a id="cameras"></a>
+
+### Fotocamere nello schermo
+
+Molti telefoni hanno una fotocamera dentro lo schermo, o una tacca. Alla fine di `screens`, nel primo formato, Android finge di averne una in alto a sinistra, poi una tacca al centro, poi una fotocamera in alto a destra, e ogni schermata viene riaperta con ognuna di loro. Le immagini hanno un nome che inizia con `camera_`, e non sono confrontate con un riferimento. La forma nera che si vede è la zona che Android dice ai giochi di lasciare libera, un po' più grande della fotocamera.
+
+Per farle posto, un gioco chiede dov'è la fotocamera con `DisplayServer.get_display_cutouts()`, o quale parte dello schermo è libera con `DisplayServer.get_display_safe_area()`. Quello che sta dentro uno `ScrollContainer` non conta. Con `cameras`, nelle [impostazioni](configuration.md), scegli quali provare.
+
 <a id="3d"></a>
 
 ## Giochi in 3D
@@ -81,4 +90,4 @@ Ciò che si controlla in 2D si controlla anche in 3D: testi e pulsanti, immagini
 
 ## Che cosa non viene controllato
 
-Velocità reale, calore e batteria di un telefono, suono, pubblicità e acquisti veri, servizi come Play Games, tacche e fotocamere nello schermo, e se il gioco è bello e divertente. Un telefono simulato usa il processore e la scheda grafica del PC, quindi continua a provare il gioco anche su un telefono vero.
+Velocità reale, calore e batteria di un telefono, suono, pubblicità e acquisti veri, servizi come Play Games, fotocamere e tacche di altre forme e misure, e se il gioco è bello e divertente. Un telefono simulato usa il processore e la scheda grafica del PC, quindi continua a provare il gioco anche su un telefono vero.

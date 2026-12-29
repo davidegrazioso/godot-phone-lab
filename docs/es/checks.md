@@ -20,6 +20,7 @@ Se basa en la posición de los nodos, no en la imagen, así que no necesita refe
 | `missing translation` | una clave que los otros idiomas tienen y este no |
 | `text partly hidden by an object` | solo para los textos escritos dentro de un mundo 3D, con `Label3D` |
 | `3D world without a camera` | hay objetos 3D, pero ninguna cámara que los muestre |
+| `text under the camera`, `button under the camera` | solo en el teléfono simulado: una cámara en la pantalla tapa parte de un texto, o más de una décima parte de un botón |
 
 Un defecto que de momento tiene que quedarse pasa a los conocidos con **Known defects**, o `accept defects`: desde entonces solo se avisa de los nuevos. Un defecto que está a propósito va en `ignore()`, en la [lista de pantallas](scenes.md).
 
@@ -65,6 +66,14 @@ La versión más antigua es una etiqueta, una rama o un commit de git, o una car
 
 Después de cada prueba se buscan en el registro del teléfono errores de los scripts, cierres inesperados y bloqueos.
 
+<a id="cameras"></a>
+
+### Cámaras en la pantalla
+
+Muchos teléfonos tienen una cámara dentro de la pantalla, o una muesca. Al final de `screens`, en el primer formato, Android finge tener una arriba a la izquierda, luego una muesca en el centro, luego una cámara arriba a la derecha, y cada pantalla se vuelve a abrir con cada una de ellas. Las imágenes tienen un nombre que empieza por `camera_`, y no se comparan con ninguna referencia. La forma negra que se ve es la zona que Android pide a los juegos que dejen libre, un poco más grande que la cámara.
+
+Para dejarle sitio, un juego pregunta dónde está la cámara con `DisplayServer.get_display_cutouts()`, o qué parte de la pantalla está libre con `DisplayServer.get_display_safe_area()`. Lo que está dentro de un `ScrollContainer` no cuenta. Con `cameras`, en los [ajustes](configuration.md), eliges cuáles probar.
+
 <a id="3d"></a>
 
 ## Juegos en 3D
@@ -81,4 +90,4 @@ Se ha probado con una escena pequeña y con un juego completo, Truck Town, uno d
 
 ## Qué no se comprueba
 
-La velocidad real, el calor y la batería de un teléfono, el sonido, los anuncios y las compras reales, servicios como Play Games, las muescas y cámaras en la pantalla, y si el juego es bonito y divertido. Un teléfono simulado usa el procesador y la tarjeta gráfica del PC, así que sigue probando tu juego también en un teléfono real.
+La velocidad real, el calor y la batería de un teléfono, el sonido, los anuncios y las compras reales, servicios como Play Games, las cámaras y muescas de otras formas y tamaños, y si el juego es bonito y divertido. Un teléfono simulado usa el procesador y la tarjeta gráfica del PC, así que sigue probando tu juego también en un teléfono real.

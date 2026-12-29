@@ -8,7 +8,8 @@ const FAINT := 0.1  # nodes more transparent than this do not count
 
 
 ## Returns a list of [kind, what].
-static func check(root: Viewport, extra_texts: Array = []) -> Array:
+## cameras: the parts of the screen that a camera takes away, in the coordinates of the viewport.
+static func check(root: Viewport, extra_texts: Array = [], cameras: Array = []) -> Array:
 	var area := root.get_visible_rect()
 	var items := _items(root)
 	var found: Array = []
@@ -67,10 +68,32 @@ static func check(root: Viewport, extra_texts: Array = []) -> Array:
 					and _overlap(buttons[i]["rect"], other["rect"], 0.02)):
 				found.append(["buttons overlap", _pair(buttons[i], other)])
 	for touch in _touch_buttons(root):
-		if touch["alpha"] >= FAINT and not area.grow(1.0).encloses(touch["rect"]):
+		if touch["alpha"] < FAINT:
+			continue
+		if not area.grow(1.0).encloses(touch["rect"]):
 			found.append(["button outside the screen", touch["text"]])
+		touch["scrolls"] = false
+		buttons.append(touch)
+	for camera in cameras:
+		found.append_array(_under(camera, texts, buttons))
 	for inner in _inner_viewports(root):  # each one is a small screen of its own
-		found.append_array(check(inner))
+		var place = _place_of(inner)
+		found.append_array(check(inner, [], [] if place == null else cameras.map(
+				func(camera): return place.affine_inverse() * camera)))
+	return found
+
+
+## What a camera hides. A text loses its letters even when only a small part of it is there. Of a
+## button counts how much is left to touch: one as large as the screen works all the same.
+static func _under(camera: Rect2, texts: Array, buttons: Array) -> Array:
+	var found: Array = []
+	for text in texts:
+		if not text["scrolls"] and _overlap(text["rect"], camera, 0.1):
+			found.append(["text under the camera", _short(text["text"])])
+	for button in buttons:
+		var hidden: Rect2 = button["rect"].intersection(camera)
+		if not button["scrolls"] and hidden.get_area() > 0.1 * button["rect"].get_area():
+			found.append(["button under the camera", button["text"]])
 	return found
 
 
@@ -97,16 +120,25 @@ static func controls(root: Viewport) -> Array:
 	var items := _items(root).filter(func(item): return item["type"] != "box")
 	items.append_array(_touch_buttons(root))
 	for inner in _inner_viewports(root):
-		var frame := inner.get_parent() as SubViewportContainer
-		if frame == null:  # it is shown somewhere in the world, and not as a part of the screen
+		var place = _place_of(inner)
+		if place == null:
 			continue
-		var place := frame.get_global_transform_with_canvas()
-		if frame.stretch:
-			place = place.scaled_local(frame.size / inner.get_visible_rect().size)
 		for item in controls(inner):
 			item["rect"] = place * item["rect"]
 			items.append(item)
 	return items
+
+
+## From the coordinates of a viewport to those of the one it is in. Null if it is shown somewhere in
+## the world, and not as a part of the screen.
+static func _place_of(inner: SubViewport) -> Variant:
+	var frame := inner.get_parent() as SubViewportContainer
+	if frame == null:
+		return null
+	var place := frame.get_global_transform_with_canvas()
+	if frame.stretch:
+		place = place.scaled_local(frame.size / inner.get_visible_rect().size)
+	return place
 
 
 ## Everything on the screen, in the order in which it is drawn: the 3D world is under the rest.

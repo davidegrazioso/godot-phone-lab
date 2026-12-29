@@ -1,9 +1,9 @@
 """The tests on the simulated phone: real installation, real touches, real rotation."""
 import base64, fnmatch, importlib.util, io, json, re, shutil, time
-from PIL import Image
+from PIL import Image, ImageDraw
 from . import build, copies, images
 from .config import Stop
-from .emulator import Emulator
+from .emulator import CAMERAS, Emulator
 
 
 class Failed(Exception):
@@ -238,11 +238,39 @@ def screens(phone):
                     if not images.differs(phone.picture(file), reference, *limits):
                         phone.report.notes.append('Picture %s came out wrong the first time, and right the second.' % file)
                 images.compare(phone.report, file + '.png', phone.folder / 'pictures' / (file + '.png'), reference, phone.folder, *limits)
+        cameras(phone, names, language)
     finally:
         phone.format = config.formats[0]
         phone.close()
+        phone.emulator.set_camera(None)
         phone.emulator.set_format(phone.format)
     phone.open()
+
+
+def cameras(phone, names, language):
+    """Every screen again on a phone with a camera in the screen: which texts and buttons are under it?"""
+    phone.format = f = phone.config.formats[0]
+    for camera in phone.config.phone['cameras']:
+        phone.close()
+        phone.emulator.set_format(f)
+        if not phone.emulator.set_camera(camera):
+            phone.report.notes.append('Cameras in the screen not checked: this simulated phone cannot have them. Android 9 or later is needed.')
+            return
+        phone.open()
+        seen = False
+        for name in names:
+            answer = phone.show(name)
+            for kind, what in answer['defects']:
+                phone.report.defect('phone %s, camera %s' % (f['name'], camera), language, kind, what, name)
+            seen = seen or bool(answer['cameras'])
+            # Android does not draw the camera in its pictures: a black shape shows where it is
+            file = 'camera_%s_%s_%s' % (camera, language, name)
+            picture = phone.picture(file)
+            for box in answer['cameras']:
+                ImageDraw.Draw(picture).rounded_rectangle(box, 40, 'black', 'white', 3)
+            picture.save(phone.folder / 'pictures' / (file + '.png'))
+        if not seen:
+            phone.report.notes.append('With the camera %s, the game does not use the part of the screen near it.' % camera)
 
 
 def resume(phone):
@@ -336,6 +364,9 @@ def run(config, report, folder, only, against, reuse, leave_on):
     for name in config.phone['builtin']:
         if name not in BUILTIN:
             raise Stop('unknown test "%s" in builtin. There are: %s' % (name, ', '.join(BUILTIN)))
+    for name in config.phone['cameras']:
+        if name not in CAMERAS:
+            raise Stop('unknown camera "%s" in cameras. There are: %s' % (name, ', '.join(CAMERAS)))
     tests = [(name, BUILTIN[name]) for name in config.phone['builtin']]
     tests = [t for t in tests if t[0] != 'smoothness'] + own_tests(config) + [t for t in tests if t[0] == 'smoothness']
     if only:
@@ -364,6 +395,7 @@ def run(config, report, folder, only, against, reuse, leave_on):
         emulator.start()
         emulator.shell('settings put secure immersive_mode_confirmations confirmed; settings put system accelerometer_rotation 0; '
             'settings put system user_rotation 0; svc power stayon true')
+        emulator.set_camera(None)      # a run that was interrupted may have left one
         emulator.set_format(config.formats[0])
         phone.test = 'install'
         try:

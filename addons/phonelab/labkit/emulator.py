@@ -31,6 +31,11 @@ def tidy_up(config, seconds=20):
         time.sleep(1)
 
 
+# the cameras in the screen that Android can simulate; left and right are those of a phone held upright
+CUTOUT = 'com.android.internal.display.cutout.emulation'
+CAMERAS = {'left': CUTOUT + '.hole', 'middle': CUTOUT + '.tall', 'right': CUTOUT + '.corner'}
+
+
 class Emulator:
     def __init__(self, config, folder):
         self.config, self.folder = config, folder
@@ -124,6 +129,22 @@ class Emulator:
         # Android adapts for some seconds after this, and restarts the programs that are open
         time.sleep(2)
         self.calm_down(20, 2)
+
+    def set_camera(self, name=None):
+        """Puts a camera in the screen, or takes it away. Returns False if this version of Android cannot do it."""
+        known = self.shell('cmd overlay list')
+        if name and CAMERAS[name] not in known:
+            return False
+        on = re.findall(r'\[x\] (%s\.\w+)' % re.escape(CUTOUT), known)
+        if on == ([CAMERAS[name]] if name else []):
+            return True
+        if name:
+            self.shell('cmd overlay enable-exclusive --user 0 --category ' + CAMERAS[name])
+        else:
+            self.shell('; '.join('cmd overlay disable --user 0 ' + x for x in on))
+        time.sleep(2)      # as after a change of format
+        self.calm_down(20, 2)
+        return True
 
     def stop(self):
         """Turns the phone off, only if these tests turned it on."""

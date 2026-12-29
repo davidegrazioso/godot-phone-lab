@@ -68,7 +68,7 @@ flowchart TD
 - **3D-Welt**: Objekte, die verschwunden, neu oder an einem anderen Platz sind, Texte in der Welt, eine fehlende Kamera. [Was man wissen sollte](checks.md#3d).
 - **Grafikarbeit**: Bildschirme, die von der Grafikkarte mehr verlangen als vorher oder die sich ohne Grund neu zeichnen.
 - **Flüssigkeit**: diese Version gegen eine ältere, abwechselnd auf demselben Computer, für den Prozessor und für die Grafikkarte.
-- **Simuliertes Handy**: echte Installation, echte Berührungen, Home-Taste, Drehung, Schließen und erneutes Öffnen, und deine eigenen Tests in wenigen Zeilen Python.
+- **Simuliertes Handy**: echte Installation, echte Berührungen, Home-Taste, Drehung, Texte und Knöpfe unter der Kamera, Schließen und erneutes Öffnen, und deine eigenen Tests in wenigen Zeilen Python.
 
 Dein Projekt wird nur gelesen: Die Testkopie für das Handy entsteht an einem anderen Ort. Deine Spielstände werden nicht angerührt.
 

@@ -49,6 +49,21 @@ func _ready() -> void:
 	score.add_theme_font_size_override("font_size", 48)
 	add_child(score)
 	_show_score()
+	# a camera in the screen: the score makes room for it, and the button in the corner does not
+	for cutout in DisplayServer.get_display_cutouts():
+		var place: Rect2 = get_window().get_final_transform().affine_inverse() * cutout
+		if place.intersects(Rect2(score.position, Vector2(200, 60))):
+			score.position.x = place.end.x + 20.0
+	_corner()
+
+
+func _corner() -> void:
+	var button := Button.new()
+	button.name = "Pause"
+	button.text = "II"
+	button.position = Vector2(630, 10)
+	button.size = Vector2(80, 80)
+	add_child(button)
 
 
 func _physics_process(delta: float) -> void:

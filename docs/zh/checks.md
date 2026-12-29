@@ -20,6 +20,7 @@
 | `missing translation` | 其他语言有而这种语言没有的键 |
 | `text partly hidden by an object` | 仅针对用 `Label3D` 写在 3D 世界里的文字 |
 | `3D world without a camera` | 有 3D 物体，却没有显示它们的摄像机 |
+| `text under the camera`, `button under the camera` | 仅限模拟手机：屏幕上的摄像头挡住了文字的一部分，或挡住了按钮的十分之一以上 |
 
 暂时必须保留的缺陷，可以用 **Known defects** 或 `accept defects` 归入已知缺陷：此后只报告新的缺陷。有意保留的缺陷写在[画面列表](scenes.md)的 `ignore()` 中。
 
@@ -65,6 +66,14 @@
 
 每个测试之后，都会在手机日志中查找脚本错误、崩溃和卡死。
 
+<a id="cameras"></a>
+
+### 屏幕上的摄像头
+
+很多手机的屏幕里有摄像头或刘海。在 `screens` 的最后，Android 会用第一种规格依次假装左上角有一个摄像头、中间有一个刘海、右上角有一个摄像头，每个画面都会在每种情况下重新打开一次。这些图片的名称以 `camera_` 开头，不与参考图比较。图中的黑色形状是 Android 要求游戏留空的区域，比摄像头本身稍大。
+
+要为它留出位置，游戏可以用 `DisplayServer.get_display_cutouts()` 询问摄像头在哪里，或用 `DisplayServer.get_display_safe_area()` 询问屏幕的哪一部分是空着的。`ScrollContainer` 里面的内容不算。在[设置](configuration.md)中用 `cameras` 选择要尝试哪些。
+
 <a id="3d"></a>
 
 ## 3D 游戏
@@ -81,4 +90,4 @@
 
 ## 不检查什么
 
-手机的真实速度、发热和电量，声音，真实的广告和购买，Play Games 之类的服务，屏幕上的刘海和摄像头，以及游戏是否好看、好玩。模拟手机使用的是电脑的处理器和显卡，所以请继续在真实的手机上试玩你的游戏。
+手机的真实速度、发热和电量，声音，真实的广告和购买，Play Games 之类的服务，其他形状和大小的摄像头和刘海，以及游戏是否好看、好玩。模拟手机使用的是电脑的处理器和显卡，所以请继续在真实的手机上试玩你的游戏。

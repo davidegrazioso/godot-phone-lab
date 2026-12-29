@@ -20,6 +20,7 @@ It comes from the position of the nodes, not from the picture, so it needs no re
 | `missing translation` | a key that other languages have and this one does not |
 | `text partly hidden by an object` | only for texts written inside a 3D world, with `Label3D` |
 | `3D world without a camera` | there are 3D objects, but no camera that shows them |
+| `text under the camera`, `button under the camera` | only on the simulated phone: a camera in the screen covers part of a text, or more than a tenth of a button |
 
 A defect that has to stay for now goes in the known ones with **Known defects**, or `accept defects`: from then on only new ones are reported. A defect that is there on purpose goes in `ignore()`, in the [list of screens](scenes.md).
 
@@ -65,6 +66,14 @@ The older version is a git tag, branch or commit, or a folder (its path starts f
 
 After each test the log of the phone is searched for script errors, crashes and freezes.
 
+<a id="cameras"></a>
+
+### Cameras in the screen
+
+Many phones have a camera inside the screen, or a notch. At the end of `screens`, in the first format, Android pretends to have one at the top left, then a notch in the middle, then a camera at the top right, and every screen is opened again with each of them. The pictures have a name that starts with `camera_`, and are not compared with a reference. The black shape in them is the area that Android tells games to keep free, a little larger than the camera itself.
+
+To make room for it, a game asks where the camera is with `DisplayServer.get_display_cutouts()`, or which part of the screen is free with `DisplayServer.get_display_safe_area()`. What is inside a `ScrollContainer` does not count. With `cameras`, in the [settings](configuration.md), you choose which ones to try.
+
 <a id="3d"></a>
 
 ## Games in 3D
@@ -81,4 +90,4 @@ It was tried on a small scene and on a complete game, Truck Town, one of the off
 
 ## What is not checked
 
-Real speed, heat and battery of a phone, sound, real ads and purchases, services such as Play Games, notches and cameras in the screen, and whether the game looks good and is fun. A simulated phone uses the processor and graphics card of the PC, so keep trying your game on a real phone too.
+Real speed, heat and battery of a phone, sound, real ads and purchases, services such as Play Games, cameras and notches of other shapes and sizes, and whether the game looks good and is fun. A simulated phone uses the processor and graphics card of the PC, so keep trying your game on a real phone too.

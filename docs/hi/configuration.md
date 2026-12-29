@@ -36,6 +36,7 @@ worst_growth = 1.4          # सबसे ख़राब फ़्रेम: 1
 [phone]
 tests = "tests/phonelab/phone_tests.py"
 builtin = ["launch", "screens", "resume", "idle", "smoothness"]
+cameras = ["left", "middle", "right"]       # स्क्रीन के अंदर के कैमरे जो आज़माए जाते हैं; [] कोई नहीं आज़माता
 preset = "Android"          # Project > Export में प्रीसेट का नाम
 avd = ""                    # सिम्युलेटेड फ़ोन; ख़ाली हो तो पहला लेता है
 sdk = ""                    # Android SDK; ANDROID_HOME वेरिएबल से भी

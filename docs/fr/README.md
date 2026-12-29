@@ -68,7 +68,7 @@ flowchart TD
 - **Monde 3D** : objets disparus, nouveaux ou à un autre endroit, textes écrits dans le monde, caméra manquante. [Ce qu'il faut savoir](checks.md#3d).
 - **Travail graphique** : écrans qui demandent plus qu'avant à la carte graphique, ou qui se redessinent pour rien.
 - **Fluidité** : cette version contre une plus ancienne, à tour de rôle sur le même ordinateur, pour le processeur et pour la carte graphique.
-- **Téléphone simulé** : vraie installation, vrais touchers, bouton d'accueil, rotation, fermeture et réouverture, et tes propres tests en quelques lignes de Python.
+- **Téléphone simulé** : vraie installation, vrais touchers, bouton d'accueil, rotation, textes et boutons sous la caméra, fermeture et réouverture, et tes propres tests en quelques lignes de Python.
 
 Ton projet est seulement lu : la copie de test pour le téléphone est faite ailleurs. Tes parties sauvegardées ne sont pas touchées.
 

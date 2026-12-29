@@ -20,6 +20,7 @@ Ele vem da posição dos nós, não da imagem, então não precisa de referênci
 | `missing translation` | uma chave que os outros idiomas têm e este não |
 | `text partly hidden by an object` | só para textos escritos dentro de um mundo 3D, com `Label3D` |
 | `3D world without a camera` | há objetos 3D, mas nenhuma câmera que os mostre |
+| `text under the camera`, `button under the camera` | só no celular simulado: uma câmera na tela cobre parte de um texto, ou mais de um décimo de um botão |
 
 Um defeito que por enquanto precisa ficar vai para os conhecidos com **Known defects**, ou `accept defects`: a partir daí só os novos são apontados. Um defeito que está ali de propósito vai em `ignore()`, na [lista de telas](scenes.md).
 
@@ -65,6 +66,14 @@ A versão mais antiga é uma tag, um branch ou um commit do git, ou uma pasta (o
 
 Depois de cada teste, o registro do celular é examinado em busca de erros de script, fechamentos inesperados e travamentos.
 
+<a id="cameras"></a>
+
+### Câmeras na tela
+
+Muitos celulares têm uma câmera dentro da tela, ou um recorte. No fim de `screens`, no primeiro formato, o Android finge ter uma no canto superior esquerdo, depois um recorte no meio, depois uma câmera no canto superior direito, e cada tela é aberta de novo com cada uma delas. As imagens têm um nome que começa com `camera_`, e não são comparadas com nenhuma referência. A forma preta que aparece nelas é a área que o Android pede aos jogos para deixar livre, um pouco maior do que a câmera.
+
+Para abrir espaço, um jogo pergunta onde está a câmera com `DisplayServer.get_display_cutouts()`, ou que parte da tela está livre com `DisplayServer.get_display_safe_area()`. O que está dentro de um `ScrollContainer` não conta. Com `cameras`, nas [configurações](configuration.md), você escolhe quais testar.
+
 <a id="3d"></a>
 
 ## Jogos em 3D
@@ -81,4 +90,4 @@ Foi testado com uma cena pequena e com um jogo completo, Truck Town, um dos exem
 
 ## O que não é verificado
 
-A velocidade real, o calor e a bateria de um celular, o som, anúncios e compras de verdade, serviços como o Play Games, recortes e câmeras na tela, e se o jogo é bonito e divertido. Um celular simulado usa o processador e a placa de vídeo do PC, então continue testando o seu jogo em um celular de verdade também.
+A velocidade real, o calor e a bateria de um celular, o som, anúncios e compras de verdade, serviços como o Play Games, câmeras e recortes de outras formas e tamanhos, e se o jogo é bonito e divertido. Um celular simulado usa o processador e a placa de vídeo do PC, então continue testando o seu jogo em um celular de verdade também.

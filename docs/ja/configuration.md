@@ -36,6 +36,7 @@ worst_growth = 1.4          # 最も悪いフレーム：1.4 なら 40% の増�
 [phone]
 tests = "tests/phonelab/phone_tests.py"
 builtin = ["launch", "screens", "resume", "idle", "smoothness"]
+cameras = ["left", "middle", "right"]       # 試す画面内のカメラ。[] なら何も試しません
 preset = "Android"          # 「プロジェクト > エクスポート」のプリセット名
 avd = ""                    # シミュレートしたスマートフォン。空なら最初のものを使います
 sdk = ""                    # Android SDK。環境変数 ANDROID_HOME でも指定できます

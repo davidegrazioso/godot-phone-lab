@@ -20,6 +20,7 @@ Es beruht auf der Position der Nodes, nicht auf dem Bild, braucht deshalb keine 
 | `missing translation` | ein Schlüssel, den andere Sprachen haben und diese nicht |
 | `text partly hidden by an object` | nur für Texte, die mit `Label3D` in einer 3D-Welt stehen |
 | `3D world without a camera` | es gibt 3D-Objekte, aber keine Kamera, die sie zeigt |
+| `text under the camera`, `button under the camera` | nur auf dem simulierten Handy: Eine Kamera im Bildschirm verdeckt einen Teil eines Textes oder mehr als ein Zehntel eines Knopfes |
 
 Ein Mangel, der vorerst bleiben muss, kommt mit **Known defects** oder `accept defects` zu den bekannten: Von da an werden nur neue gemeldet. Ein Mangel, der Absicht ist, gehört in `ignore()`, in der [Liste der Bildschirme](scenes.md).
 
@@ -65,6 +66,14 @@ Die ältere Version ist ein git-Tag, -Branch oder -Commit oder ein Ordner (sein 
 
 Nach jedem Test wird das Protokoll des Handys nach Skriptfehlern, Abstürzen und Hängern durchsucht.
 
+<a id="cameras"></a>
+
+### Kameras im Bildschirm
+
+Viele Handys haben eine Kamera im Bildschirm oder eine Aussparung. Am Ende von `screens`, im ersten Format, tut Android so, als gäbe es eine Kamera oben links, dann eine Aussparung in der Mitte, dann eine Kamera oben rechts, und jeder Bildschirm wird mit jeder davon noch einmal geöffnet. Die Namen dieser Bilder beginnen mit `camera_`, und sie werden mit keiner Referenz verglichen. Die schwarze Form darin ist der Bereich, den Spiele laut Android frei lassen sollen, etwas größer als die Kamera selbst.
+
+Um Platz zu machen, fragt ein Spiel mit `DisplayServer.get_display_cutouts()`, wo die Kamera ist, oder mit `DisplayServer.get_display_safe_area()`, welcher Teil des Bildschirms frei ist. Was in einem `ScrollContainer` liegt, zählt nicht. Mit `cameras` in den [Einstellungen](configuration.md) wählst du, welche ausprobiert werden.
+
 <a id="3d"></a>
 
 ## Spiele in 3D
@@ -81,4 +90,4 @@ Es wurde mit einer kleinen Szene und mit einem vollständigen Spiel ausprobiert,
 
 ## Was nicht geprüft wird
 
-Echte Geschwindigkeit, Wärme und Akku eines Handys, Ton, echte Werbung und Käufe, Dienste wie Play Games, Aussparungen und Kameras im Bildschirm, und ob das Spiel gut aussieht und Spaß macht. Ein simuliertes Handy benutzt Prozessor und Grafikkarte des PCs, probiere dein Spiel also weiterhin auch auf einem echten Handy aus.
+Echte Geschwindigkeit, Wärme und Akku eines Handys, Ton, echte Werbung und Käufe, Dienste wie Play Games, Kameras und Aussparungen in anderen Formen und Größen, und ob das Spiel gut aussieht und Spaß macht. Ein simuliertes Handy benutzt Prozessor und Grafikkarte des PCs, probiere dein Spiel also weiterhin auch auf einem echten Handy aus.
